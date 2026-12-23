@@ -1,6 +1,6 @@
 # Deterministic Agentic Engineering Protocol (DAEP)
 
-**Un proceso de ingeniería de principio a fin para construir software con agentes de IA. Hace que la deriva de la arquitectura, la degradación del contexto y la deuda técnica silenciosa sean más difíciles de introducir y más fáciles de detectar.**
+**Una metodología de ingeniería de principio a fin para construir software con agentes de IA. Hace que la deriva de la arquitectura, la degradación del contexto y la deuda técnica silenciosa sean más difíciles de introducir y más fáciles de detectar.**
 
 [English](README.md) · [Guía completa](docs/DAEP.es.md) · [Léelo en 5 minutos](docs/daep-in-5-minutes.es.md) ([PDF](docs/daep-in-5-minutes.es.pdf))
 
