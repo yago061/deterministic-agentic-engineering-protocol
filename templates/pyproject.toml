@@ -3,6 +3,7 @@ source_roots = ["src"]
 coverage_min = 90
 
 [tool.pytest.ini_options]
+addopts = "--ignore=mutants"  # the copy that mutmut leaves behind
 bdd_features_base_dir = "tests/features"
 
 [tool.ruff]
