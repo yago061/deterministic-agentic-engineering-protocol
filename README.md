@@ -1,14 +1,28 @@
-# The Deterministic Agentic Protocol (DAP)
+# Deterministic Agentic Protocol (DAP)
 
-**Your coding agent will not always write the right code. DAP makes sure the wrong code does not get through.**
+**An end-to-end engineering architecture for building software with AI agents, designed to stop architectural drift, context rot and silent technical debt.**
 
 [Español](README.es.md) · [Full guide](docs/DAP.md) · [Read it in 5 minutes](docs/dap-in-5-minutes.md) ([PDF](docs/dap-in-5-minutes.pdf))
 
-DAP is a way of working with coding agents: seven phases, from the idea to a clean context, and four technical layers that run them. The agent proposes. Scripts with exit codes decide whether it may go on.
+---
 
-The model is not deterministic, and nothing here changes that. What is deterministic is the gate: the same code always gets the same answer.
+AI coding workflows tend to break down as a codebase grows. Agents lose context, invent abstractions, couple layers that should not touch, and write superficial tests just to make them pass.
 
-This repository is a working implementation for **Python and Claude Code**: three subagents, the hooks, the gate and a finished example.
+**DAP replaces ad-hoc prompting with a deterministic engineering pipeline.** It combines a **7-phase macro lifecycle**, from product vision and formal architecture to isolated context resets, with **4 technical enforcement layers**: context on disk, role-isolated subagents, lifecycle hooks and automated quality gates.
+
+The LLM remains probabilistic. The environment around it does not: **no task closes on the agent's word. It closes when a person has approved the spec, the tests have failed first, and contracts, architecture boundaries and coverage pass the gate.**
+
+### What this repository gives you
+
+A complete reference implementation for **Python and Claude Code**, with a [map of equivalents](#adapting-to-other-stacks-typescript-go-rust--cursorcodex) for TypeScript, Go, Rust, Cursor and Codex:
+
+- **One-command installer** ([`install.py`](install.py)). Adds the whole protocol to an existing Python project without overwriting a file. The type errors you already have are recorded as known debt, so you can adopt it in a legacy codebase.
+- **Role-isolated subagents.** QA and contracts, implementation, and adversarial review, each in its own context window. No agent grades its own homework.
+- **A sealed handover: RED → seal → GREEN.** QA cannot finish until its tests fail. They are then sealed in git's index, and the implementer cannot finish if one of them has changed.
+- **Lifecycle hooks and one gate.** They block on style (`ruff`), strict typing (`mypy --strict`), layer boundaries (`import-linter`), failing tests, and coverage below 90% in any changed file.
+- **Tests that are meant to find bugs.** The QA role works with BDD scenarios (`pytest-bdd`), TDD and property-based tests (`Hypothesis`). `mutmut` checks on demand that those tests notice broken code.
+- **A roadmap that feeds the agent.** Each session starts with the current phase already turned into `tasks.md` and the next task on screen.
+- **A finished feature to read**, from its spec to its code: [`specs/001-example-feature`](specs/001-example-feature/spec.md).
 
 ## Quick start
 
@@ -38,7 +52,9 @@ That removes the example and leaves an empty project under the protocol.
 3. Ask: *"Draft the spec for this phase"*. Read it and approve it.
 4. Ask: *"Implement T1"*.
 
-## The seven phases
+## The 7-phase lifecycle
+
+Phases 1 to 4 decide what to build and within which limits. Phases 5 to 7 repeat for every task.
 
 ```mermaid
 flowchart LR
@@ -57,17 +73,17 @@ flowchart LR
     G{{6 · Automatic gates}} -.-> loop
 ```
 
-| Phase | You produce | You move on when |
-| --- | --- | --- |
-| 1. Vision | `docs/01-vision.md`, under 100 lines | the goals can be measured |
-| 2. Visual logic | `docs/02-flows.md`, in Mermaid | every flow shows its failure path |
-| 3. Architecture | `docs/03-architecture.md` and layer rules | import-linter enforces the layers |
-| 4. Planning | `roadmap/plan.md` and `specs/NNN-feature/` | **a person** approves the spec |
-| 5. Implementation | contracts, tests, code | RED first, then GREEN |
-| 6. Checkpoints | nothing: hooks run them | the gate is green |
-| 7. Clean context | `progress.md`, 5 lines at most | you run `/clear` |
+| Phase | You produce | You move on when | Who holds the line |
+| --- | --- | --- | --- |
+| 1. Vision | `docs/01-vision.md`, under 100 lines | the goals can be measured | you |
+| 2. Visual logic | `docs/02-flows.md`, in Mermaid | every flow shows its failure path | you |
+| 3. Architecture | `docs/03-architecture.md` and layer rules | the layers are written as import rules | import-linter, from then on |
+| 4. Planning | `roadmap/plan.md` and `specs/NNN-feature/` | **a person** approves the spec | a hook: no approved spec, no tests |
+| 5. Implementation | contracts, tests, code | RED first, then GREEN | hooks: RED, seal and gate |
+| 6. Checkpoints | nothing: hooks run them | the gate is green | `gate.py`, and CI at the end |
+| 7. Clean context | `progress.md`, 5 lines at most | you run `/clear` | you |
 
-## The four layers
+## The 4 enforcement layers
 
 ```mermaid
 flowchart TB

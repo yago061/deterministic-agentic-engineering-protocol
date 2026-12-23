@@ -1,14 +1,28 @@
-# The Deterministic Agentic Protocol (DAP)
+# Deterministic Agentic Protocol (DAP)
 
-**Tu agente de programación no siempre escribirá el código correcto. DAP se encarga de que el incorrecto no pase.**
+**Una arquitectura de ingeniería de principio a fin para construir software con agentes de IA, pensada para frenar la deriva de la arquitectura, la degradación del contexto y la deuda técnica silenciosa.**
 
 [English](README.md) · [Guía completa](docs/DAP.es.md) · [Léelo en 5 minutos](docs/dap-in-5-minutes.es.md) ([PDF](docs/dap-in-5-minutes.es.pdf))
 
-DAP es una forma de trabajar con agentes de programación: siete fases, de la idea al contexto limpio, y cuatro capas técnicas que las ejecutan. El agente propone. Unos scripts con código de salida deciden si puede seguir.
+---
 
-El modelo no es determinista, y nada de esto lo cambia. Lo determinista es el gate: el mismo código recibe siempre la misma respuesta.
+Programar con agentes de IA suele torcerse cuando el código crece. Los agentes pierden el contexto, inventan abstracciones, acoplan capas que no deberían tocarse y escriben pruebas superficiales solo para que pasen.
 
-Este repositorio es una implementación que funciona para **Python y Claude Code**: tres subagentes, los hooks, el gate y un ejemplo terminado.
+**DAP sustituye los prompts improvisados por un proceso de ingeniería determinista.** Combina un **ciclo de vida de 7 fases**, de la visión de producto y la arquitectura formal al reinicio aislado del contexto, con **4 capas técnicas que lo hacen cumplir**: contexto en disco, subagentes con roles aislados, hooks del ciclo de vida y controles de calidad automáticos.
+
+El modelo sigue siendo probabilístico. El entorno que lo rodea, no: **ninguna tarea se cierra porque lo diga el agente. Se cierra cuando una persona ha aprobado el spec, las pruebas han fallado primero, y los contratos, los límites de la arquitectura y la cobertura pasan el gate.**
+
+### Qué te da este repositorio
+
+Una implementación de referencia completa para **Python y Claude Code**, con una [tabla de equivalencias](#adaptarlo-a-otros-stacks-typescript-go-rust-y-cursorcodex) para TypeScript, Go, Rust, Cursor y Codex:
+
+- **Instalador de una sola orden** ([`install.py`](install.py)). Añade el protocolo entero a un proyecto Python que ya existe sin sobrescribir ningún fichero. Los errores de tipos que ya tienes quedan anotados como deuda conocida, así que puedes adoptarlo en código heredado.
+- **Subagentes con roles aislados.** QA y contratos, implementación y revisión adversarial, cada uno en su propia ventana de contexto. Ningún agente corrige su propio examen.
+- **Una entrega sellada: RED → sello → GREEN.** QA no puede terminar hasta que sus pruebas fallen. Entonces se sellan en el índice de git, y el implementador no puede terminar si alguna ha cambiado.
+- **Hooks del ciclo de vida y un único gate.** Bloquean por estilo (`ruff`), tipado estricto (`mypy --strict`), límites entre capas (`import-linter`), pruebas que fallan y cobertura por debajo del 90 % en cualquier fichero cambiado.
+- **Pruebas pensadas para encontrar errores.** El rol de QA trabaja con escenarios BDD (`pytest-bdd`), TDD y pruebas basadas en propiedades (`Hypothesis`). `mutmut` comprueba, cuando se lo pides, que esas pruebas detectan el código roto.
+- **Un roadmap que alimenta al agente.** Cada sesión empieza con la fase actual ya convertida en `tasks.md` y la siguiente tarea en pantalla.
+- **Una funcionalidad terminada para leer**, del spec al código: [`specs/001-example-feature`](specs/001-example-feature/spec.md).
 
 ## Empezar
 
@@ -38,7 +52,9 @@ Eso quita el ejemplo y deja un proyecto vacío con el protocolo puesto.
 3. Pide: *«Redacta el spec de esta fase»*. Léelo y apruébalo.
 4. Pide: *«Implementa T1»*.
 
-## Las siete fases
+## El ciclo de 7 fases
+
+Las fases 1 a 4 deciden qué construir y dentro de qué límites. Las fases 5 a 7 se repiten en cada tarea.
 
 ```mermaid
 flowchart LR
@@ -57,17 +73,17 @@ flowchart LR
     G{{6 · Gates automáticos}} -.-> loop
 ```
 
-| Fase | Produces | Avanzas cuando |
-| --- | --- | --- |
-| 1. Visión | `docs/01-vision.md`, menos de 100 líneas | los objetivos se pueden medir |
-| 2. Lógica visual | `docs/02-flows.md`, en Mermaid | cada flujo muestra qué pasa si falla |
-| 3. Arquitectura | `docs/03-architecture.md` y reglas de capas | import-linter vigila las capas |
-| 4. Planificación | `roadmap/plan.md` y `specs/NNN-feature/` | **una persona** aprueba el spec |
-| 5. Implementación | contratos, pruebas y código | primero RED, después GREEN |
-| 6. Checkpoints | nada: los ejecutan los hooks | el gate está en verde |
-| 7. Contexto limpio | `progress.md`, 5 líneas como máximo | ejecutas `/clear` |
+| Fase | Produces | Avanzas cuando | Quién lo hace cumplir |
+| --- | --- | --- | --- |
+| 1. Visión | `docs/01-vision.md`, menos de 100 líneas | los objetivos se pueden medir | tú |
+| 2. Lógica visual | `docs/02-flows.md`, en Mermaid | cada flujo muestra qué pasa si falla | tú |
+| 3. Arquitectura | `docs/03-architecture.md` y reglas de capas | las capas están escritas como reglas de importación | import-linter, desde ese momento |
+| 4. Planificación | `roadmap/plan.md` y `specs/NNN-feature/` | **una persona** aprueba el spec | un hook: sin spec aprobado no hay pruebas |
+| 5. Implementación | contratos, pruebas y código | primero RED, después GREEN | hooks: RED, sello y gate |
+| 6. Checkpoints | nada: los ejecutan los hooks | el gate está en verde | `gate.py`, y la CI al final |
+| 7. Contexto limpio | `progress.md`, 5 líneas como máximo | ejecutas `/clear` | tú |
 
-## Las cuatro capas
+## Las 4 capas que lo hacen cumplir
 
 ```mermaid
 flowchart TB
