@@ -1,6 +1,6 @@
 # Deterministic Agentic Protocol (DAP)
 
-**Una arquitectura de ingeniería de principio a fin para construir software con agentes de IA, pensada para frenar la deriva de la arquitectura, la degradación del contexto y la deuda técnica silenciosa.**
+**Un proceso de ingeniería de principio a fin para construir software con agentes de IA. Hace que la deriva de la arquitectura, la degradación del contexto y la deuda técnica silenciosa sean más difíciles de introducir y más fáciles de detectar.**
 
 [English](README.md) · [Guía completa](docs/DAP.es.md) · [Léelo en 5 minutos](docs/dap-in-5-minutes.es.md) ([PDF](docs/dap-in-5-minutes.es.pdf))
 
@@ -8,9 +8,9 @@
 
 Programar con agentes de IA suele torcerse cuando el código crece. Los agentes pierden el contexto, inventan abstracciones, acoplan capas que no deberían tocarse y escriben pruebas superficiales solo para que pasen.
 
-**DAP sustituye los prompts improvisados por un proceso de ingeniería determinista.** Combina un **ciclo de vida de 7 fases**, de la visión de producto y la arquitectura formal al reinicio aislado del contexto, con **4 capas técnicas que lo hacen cumplir**: contexto en disco, subagentes con roles aislados, hooks del ciclo de vida y controles de calidad automáticos.
+**DAP sustituye los prompts improvisados por un proceso de ingeniería definido y comprobaciones deterministas.** Combina un **ciclo de vida de 7 fases**, de la visión de producto y la arquitectura formal al reinicio aislado del contexto, con **4 capas técnicas que lo hacen cumplir**: contexto en disco, subagentes con roles aislados, hooks del ciclo de vida y controles de calidad automáticos.
 
-El modelo sigue siendo probabilístico. El entorno que lo rodea, no: **ninguna tarea se cierra porque lo diga el agente. Se cierra cuando una persona ha aprobado el spec, las pruebas han fallado primero, y los contratos, los límites de la arquitectura y la cobertura pasan el gate.**
+El modelo sigue siendo probabilístico. Las comprobaciones que lo rodean son deterministas: el mismo código recibe el mismo veredicto. **Una tarea está terminada cuando una persona ha aprobado el spec, las pruebas han fallado primero, y los tipos, los límites de la arquitectura, las pruebas y la cobertura pasan el gate, no cuando lo dice el agente.** Lo que esto no cubre está en [Límites](#límites).
 
 ### Qué te da este repositorio
 

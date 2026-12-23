@@ -1,6 +1,6 @@
 # Deterministic Agentic Protocol (DAP)
 
-**An end-to-end engineering architecture for building software with AI agents, designed to stop architectural drift, context rot and silent technical debt.**
+**An end-to-end engineering process for building software with AI agents. It makes architectural drift, context rot and silent technical debt harder to introduce and easier to catch.**
 
 [Español](README.es.md) · [Full guide](docs/DAP.md) · [Read it in 5 minutes](docs/dap-in-5-minutes.md) ([PDF](docs/dap-in-5-minutes.pdf))
 
@@ -8,9 +8,9 @@
 
 AI coding workflows tend to break down as a codebase grows. Agents lose context, invent abstractions, couple layers that should not touch, and write superficial tests just to make them pass.
 
-**DAP replaces ad-hoc prompting with a deterministic engineering pipeline.** It combines a **7-phase macro lifecycle**, from product vision and formal architecture to isolated context resets, with **4 technical enforcement layers**: context on disk, role-isolated subagents, lifecycle hooks and automated quality gates.
+**DAP replaces ad-hoc prompting with a defined engineering process and deterministic checks.** It combines a **7-phase macro lifecycle**, from product vision and formal architecture to isolated context resets, with **4 technical enforcement layers**: context on disk, role-isolated subagents, lifecycle hooks and automated quality gates.
 
-The LLM remains probabilistic. The environment around it does not: **no task closes on the agent's word. It closes when a person has approved the spec, the tests have failed first, and contracts, architecture boundaries and coverage pass the gate.**
+The LLM remains probabilistic. The checks around it are deterministic: the same code gets the same verdict. **A task is done when a person has approved the spec, the tests have failed first, and types, architecture boundaries, tests and coverage pass the gate, not when the agent says so.** What this does not cover is in [Limits](#limits).
 
 ### What this repository gives you
 
