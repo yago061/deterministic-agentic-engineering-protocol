@@ -1,6 +1,6 @@
 # Your coding agent says it's done. Is it?
 
-### The Deterministic Agentic Protocol, in 5 minutes
+### The Deterministic Agentic Engineering Protocol, in 5 minutes
 
 You ask an agent for a feature. It writes the code. It writes the tests. Everything is green.
 
@@ -86,13 +86,13 @@ For a typo, skip it. For code you'll have to maintain, it pays.
 In a Python project with Claude Code:
 
 ```bash
-uv run https://raw.githubusercontent.com/yago061/deterministic-agentic-protocol/main/install.py
+uv run https://raw.githubusercontent.com/yago061/deterministic-agentic-engineering-protocol/main/install.py
 ```
 
 It never overwrites your files, and the type errors you already have don't block you.
 
 Another language? Cursor or Codex? The method is the same and the guide has the table of equivalents.
 
-**github.com/yago061/deterministic-agentic-protocol**
+**github.com/yago061/deterministic-agentic-engineering-protocol**
 
 Free and open source, MIT license.

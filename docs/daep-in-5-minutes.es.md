@@ -1,6 +1,6 @@
 # Tu agente dice que ha terminado. ¿Seguro?
 
-### The Deterministic Agentic Protocol, en 5 minutos
+### The Deterministic Agentic Engineering Protocol, en 5 minutos
 
 Le pides una funcionalidad a un agente. Escribe el código. Escribe las pruebas. Todo en verde.
 
@@ -86,13 +86,13 @@ Para una errata, no lo uses. Para código que tendrás que mantener, compensa.
 En un proyecto Python con Claude Code:
 
 ```bash
-uv run https://raw.githubusercontent.com/yago061/deterministic-agentic-protocol/main/install.py
+uv run https://raw.githubusercontent.com/yago061/deterministic-agentic-engineering-protocol/main/install.py
 ```
 
 Nunca sobrescribe tus ficheros, y los errores de tipos que ya tienes no te bloquean.
 
 ¿Otro lenguaje? ¿Cursor o Codex? El método es el mismo y la guía trae la tabla de equivalencias.
 
-**github.com/yago061/deterministic-agentic-protocol**
+**github.com/yago061/deterministic-agentic-engineering-protocol**
 
 Gratis y de código abierto, con licencia MIT.

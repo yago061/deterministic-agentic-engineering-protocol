@@ -1,4 +1,4 @@
-# The Deterministic Agentic Protocol: full guide
+# The Deterministic Agentic Engineering Protocol: full guide
 
 How the protocol works, why each piece exists and how to put it in any project.
 
@@ -16,7 +16,7 @@ How the protocol works, why each piece exists and how to put it in any project.
 
 A coding agent fails in ways you can predict. It starts before the problem is clear. It fills its context until it forgets the first instruction. It writes tests that confirm whatever the code already does. And it says it has finished when it has not.
 
-Asking it to be careful helps a little and guarantees nothing. DAP moves each of those rules out of the prompt and into something that runs:
+Asking it to be careful helps a little and guarantees nothing. DAEP moves each of those rules out of the prompt and into something that runs:
 
 - **An instruction** can be forgotten. *"Do not touch the tests."*
 - **A gate** cannot. *The tests are compared with their sealed version, and any difference returns exit code 2.*
@@ -205,7 +205,7 @@ Both blocks in the diagram are real: we provoked them in Claude Code sessions to
 It has to be a git repository with a `pyproject.toml`.
 
 ```bash
-uv run https://raw.githubusercontent.com/yago061/deterministic-agentic-protocol/main/install.py
+uv run https://raw.githubusercontent.com/yago061/deterministic-agentic-engineering-protocol/main/install.py
 ```
 
 What the installer does:
@@ -235,7 +235,7 @@ Commit, and open Claude Code. You do not need to write specs for what already ex
 
 ### A new project
 
-Use the [template](https://github.com/yago061/deterministic-agentic-protocol), clone your copy, and run:
+Use the [template](https://github.com/yago061/deterministic-agentic-engineering-protocol), clone your copy, and run:
 
 ```bash
 uv run install.py --start my_package
@@ -259,7 +259,7 @@ Each step works without the ones after it.
 In `pyproject.toml`:
 
 ```toml
-[tool.dap]
+[tool.daep]
 source_roots = ["src"]  # folders that contain your packages; "." if there is no src/
 coverage_min = 90       # percent, for each changed file
 ```
@@ -290,7 +290,7 @@ coverage_min = 90       # percent, for each changed file
 
 ## Other stacks
 
-DAP is a method, not a Python library. The seven phases, the three roles and the RED → seal → GREEN handover stay the same in any language. This repository ships them ready to use for **Python + Claude Code**; elsewhere you swap the tools.
+DAEP is a method, not a Python library. The seven phases, the three roles and the RED → seal → GREEN handover stay the same in any language. This repository ships them ready to use for **Python + Claude Code**; elsewhere you swap the tools.
 
 | Check | Python (included) | TypeScript | Go | Rust |
 | --- | --- | --- | --- | --- |

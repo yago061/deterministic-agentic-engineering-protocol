@@ -1,10 +1,10 @@
 # Shop (example project)
 
-Issues invoices for a small shop. It is the worked example of **The Deterministic Agentic Protocol**. Vision: `docs/01-vision.md`.
+Issues invoices for a small shop. It is the worked example of **The Deterministic Agentic Engineering Protocol**. Vision: `docs/01-vision.md`.
 
-## The protocol (DAP)
+## The protocol (DAEP)
 
-Full guide: `docs/DAP.md`. It applies to every change of behaviour; a typo or a document does not need it.
+Full guide: `docs/DAEP.md`. It applies to every change of behaviour; a typo or a document does not need it.
 
 1. **No code without an approved spec.** If `specs/<feature>/spec.md` is missing, draft it from `specs/_template/` and ask for approval. Only a person approves: write `**Status:** approved (date)` only when the user says so explicitly.
 2. **One task per loop**, taken from `specs/<feature>/tasks.md`. If it does not fit in 40% of the context window, split it.

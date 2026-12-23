@@ -1,4 +1,4 @@
-# The Deterministic Agentic Protocol: guía completa
+# The Deterministic Agentic Engineering Protocol: guía completa
 
 Cómo funciona el protocolo, por qué existe cada pieza y cómo ponerlo en cualquier proyecto.
 
@@ -16,7 +16,7 @@ Cómo funciona el protocolo, por qué existe cada pieza y cómo ponerlo en cualq
 
 Un agente de programación falla de formas previsibles. Empieza antes de que el problema esté claro. Llena su contexto hasta olvidar la primera instrucción. Escribe pruebas que confirman lo que el código ya hace. Y dice que ha terminado cuando no es así.
 
-Pedirle cuidado ayuda un poco y no garantiza nada. DAP saca cada una de esas reglas del prompt y la convierte en algo que se ejecuta:
+Pedirle cuidado ayuda un poco y no garantiza nada. DAEP saca cada una de esas reglas del prompt y la convierte en algo que se ejecuta:
 
 - **Una instrucción** se puede olvidar. *«No toques las pruebas.»*
 - **Un gate** no. *Las pruebas se comparan con su versión sellada, y cualquier diferencia devuelve código de salida 2.*
@@ -205,7 +205,7 @@ Los dos bloqueos del diagrama son reales: los provocamos en sesiones de Claude C
 Tiene que ser un repositorio git con `pyproject.toml`.
 
 ```bash
-uv run https://raw.githubusercontent.com/yago061/deterministic-agentic-protocol/main/install.py
+uv run https://raw.githubusercontent.com/yago061/deterministic-agentic-engineering-protocol/main/install.py
 ```
 
 Qué hace el instalador:
@@ -235,7 +235,7 @@ Haz commit y abre Claude Code. No hace falta escribir specs de lo que ya existe:
 
 ### Un proyecto nuevo
 
-Usa la [plantilla](https://github.com/yago061/deterministic-agentic-protocol), clona tu copia y ejecuta:
+Usa la [plantilla](https://github.com/yago061/deterministic-agentic-engineering-protocol), clona tu copia y ejecuta:
 
 ```bash
 uv run install.py --start mi_paquete
@@ -259,7 +259,7 @@ Cada paso funciona sin los siguientes.
 En `pyproject.toml`:
 
 ```toml
-[tool.dap]
+[tool.daep]
 source_roots = ["src"]  # carpetas que contienen tus paquetes; "." si no hay src/
 coverage_min = 90       # tanto por ciento, para cada fichero cambiado
 ```
@@ -290,7 +290,7 @@ coverage_min = 90       # tanto por ciento, para cada fichero cambiado
 
 ## Otros stacks
 
-DAP es un método, no una librería de Python. Las siete fases, los tres roles y el paso RED → sello → GREEN son iguales en cualquier lenguaje. Este repositorio los trae listos para **Python + Claude Code**; en lo demás, cambias las herramientas.
+DAEP es un método, no una librería de Python. Las siete fases, los tres roles y el paso RED → sello → GREEN son iguales en cualquier lenguaje. Este repositorio los trae listos para **Python + Claude Code**; en lo demás, cambias las herramientas.
 
 | Comprobación | Python (incluido) | TypeScript | Go | Rust |
 | --- | --- | --- | --- | --- |

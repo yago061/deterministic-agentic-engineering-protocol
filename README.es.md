@@ -1,14 +1,14 @@
-# Deterministic Agentic Protocol (DAP)
+# Deterministic Agentic Engineering Protocol (DAEP)
 
 **Un proceso de ingeniería de principio a fin para construir software con agentes de IA. Hace que la deriva de la arquitectura, la degradación del contexto y la deuda técnica silenciosa sean más difíciles de introducir y más fáciles de detectar.**
 
-[English](README.md) · [Guía completa](docs/DAP.es.md) · [Léelo en 5 minutos](docs/dap-in-5-minutes.es.md) ([PDF](docs/dap-in-5-minutes.es.pdf))
+[English](README.md) · [Guía completa](docs/DAEP.es.md) · [Léelo en 5 minutos](docs/daep-in-5-minutes.es.md) ([PDF](docs/daep-in-5-minutes.es.pdf))
 
 ---
 
 Programar con agentes de IA suele torcerse cuando el código crece. Los agentes pierden el contexto, inventan abstracciones, acoplan capas que no deberían tocarse y escriben pruebas superficiales solo para que pasen.
 
-**DAP sustituye los prompts improvisados por un proceso de ingeniería definido y comprobaciones deterministas.** Combina un **ciclo de vida de 7 fases**, de la visión de producto y la arquitectura formal al reinicio aislado del contexto, con **4 capas técnicas que lo hacen cumplir**: contexto en disco, subagentes con roles aislados, hooks del ciclo de vida y controles de calidad automáticos.
+**DAEP sustituye los prompts improvisados por un proceso de ingeniería definido y comprobaciones deterministas.** Combina un **ciclo de vida de 7 fases**, de la visión de producto y la arquitectura formal al reinicio aislado del contexto, con **4 capas técnicas que lo hacen cumplir**: contexto en disco, subagentes con roles aislados, hooks del ciclo de vida y controles de calidad automáticos.
 
 El modelo sigue siendo probabilístico. Las comprobaciones que lo rodean son deterministas: el mismo código recibe el mismo veredicto. **Una tarea está terminada cuando una persona ha aprobado el spec, las pruebas han fallado primero, y los tipos, los límites de la arquitectura, las pruebas y la cobertura pasan el gate, no cuando lo dice el agente.** Lo que esto no cubre está en [Límites](#límites).
 
@@ -31,7 +31,7 @@ Necesitas [uv](https://docs.astral.sh/uv/), git y [Claude Code](https://code.cla
 **En un proyecto que ya tienes** (un repositorio git con `pyproject.toml`):
 
 ```bash
-uv run https://raw.githubusercontent.com/yago061/deterministic-agentic-protocol/main/install.py
+uv run https://raw.githubusercontent.com/yago061/deterministic-agentic-engineering-protocol/main/install.py
 ```
 
 Solo añade. Nunca sobrescribe un fichero tuyo: si alguno choca, lo conserva y te lo lista para que lo fusiones. Los errores de tipos que ya tienes quedan anotados como deuda conocida y no te bloquean.
@@ -146,7 +146,7 @@ Empieza por [`specs/001-example-feature/spec.md`](specs/001-example-feature/spec
 
 ## Adaptarlo a otros stacks (TypeScript, Go, Rust y Cursor/Codex)
 
-DAP es un método, no una librería de Python. Las siete fases, los tres roles y el paso RED → sello → GREEN son iguales en cualquier lenguaje. Este repositorio los trae listos para **Python + Claude Code**; en lo demás, cambias las herramientas.
+DAEP es un método, no una librería de Python. Las siete fases, los tres roles y el paso RED → sello → GREEN son iguales en cualquier lenguaje. Este repositorio los trae listos para **Python + Claude Code**; en lo demás, cambias las herramientas.
 
 | Comprobación | Python (incluido) | TypeScript | Go | Rust |
 | --- | --- | --- | --- | --- |

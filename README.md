@@ -1,14 +1,14 @@
-# Deterministic Agentic Protocol (DAP)
+# Deterministic Agentic Engineering Protocol (DAEP)
 
 **An end-to-end engineering methodology for building software with AI agents. It makes architectural drift, context rot and silent technical debt harder to introduce and easier to catch.**
 
-[Español](README.es.md) · [Full guide](docs/DAP.md) · [Read it in 5 minutes](docs/dap-in-5-minutes.md) ([PDF](docs/dap-in-5-minutes.pdf))
+[Español](README.es.md) · [Full guide](docs/DAEP.md) · [Read it in 5 minutes](docs/daep-in-5-minutes.md) ([PDF](docs/daep-in-5-minutes.pdf))
 
 ---
 
 AI coding workflows tend to break down as a codebase grows. Agents lose context, invent abstractions, couple layers that should not touch, and write superficial tests just to make them pass.
 
-**DAP replaces ad-hoc prompting with a defined engineering process and deterministic checks.** It combines a **7-phase macro lifecycle**, from product vision and formal architecture to isolated context resets, with **4 technical enforcement layers**: context on disk, role-isolated subagents, lifecycle hooks and automated quality gates.
+**DAEP replaces ad-hoc prompting with a defined engineering process and deterministic checks.** It combines a **7-phase macro lifecycle**, from product vision and formal architecture to isolated context resets, with **4 technical enforcement layers**: context on disk, role-isolated subagents, lifecycle hooks and automated quality gates.
 
 The LLM remains probabilistic. The checks around it are deterministic: the same code gets the same verdict. **A task is done when a person has approved the spec, the tests have failed first, and types, architecture boundaries, tests and coverage pass the gate, not when the agent says so.** What this does not cover is in [Limits](#limits).
 
@@ -31,7 +31,7 @@ You need [uv](https://docs.astral.sh/uv/), git and [Claude Code](https://code.cl
 **In a project you already have** (a git repository with a `pyproject.toml`):
 
 ```bash
-uv run https://raw.githubusercontent.com/yago061/deterministic-agentic-protocol/main/install.py
+uv run https://raw.githubusercontent.com/yago061/deterministic-agentic-engineering-protocol/main/install.py
 ```
 
 It only adds. A file of yours is never overwritten: if one clashes, it is kept and listed so you can merge it. The type errors you already have are recorded as known debt and do not block you.
@@ -146,7 +146,7 @@ Start with [`specs/001-example-feature/spec.md`](specs/001-example-feature/spec.
 
 ## Adapting to Other Stacks (TypeScript, Go, Rust & Cursor/Codex)
 
-DAP is a method, not a Python library. The seven phases, the three roles and the RED → seal → GREEN handover stay the same in any language. This repository ships them ready to use for **Python + Claude Code**; elsewhere you swap the tools.
+DAEP is a method, not a Python library. The seven phases, the three roles and the RED → seal → GREEN handover stay the same in any language. This repository ships them ready to use for **Python + Claude Code**; elsewhere you swap the tools.
 
 | Check | Python (included) | TypeScript | Go | Rust |
 | --- | --- | --- | --- | --- |

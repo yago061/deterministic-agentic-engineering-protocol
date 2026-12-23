@@ -39,7 +39,7 @@ def test_an_existing_project_gets_the_whole_protocol(project: Path) -> None:
         ".claude/hooks/agent-gate.sh",
         "scripts/gate.py",
         "specs/_template/spec.md",
-        "docs/DAP.md",
+        "docs/DAEP.md",
         "docs/01-vision.md",
         "roadmap/plan.md",
         "tests/features",
@@ -56,7 +56,7 @@ def test_the_settings_name_the_package_and_respect_what_was_there(project: Path)
     tool = tomllib.loads(_read(project / "pyproject.toml"))["tool"]
     assert tool["ruff"] == {"line-length": 79}
     assert tool["importlinter"]["root_packages"] == ["library"]
-    assert tool["dap"]["source_roots"] == ["src"] and tool["mypy"]["strict"] is True
+    assert tool["daep"]["source_roots"] == ["src"] and tool["mypy"]["strict"] is True
     assert any("[tool.ruff]" in note for note in notes)
 
 
@@ -65,7 +65,7 @@ def test_a_flat_layout_is_detected(project: Path) -> None:
     (project / "src").rmdir()
     install.install(ROOT, project)
     tool = tomllib.loads(_read(project / "pyproject.toml"))["tool"]
-    assert tool["dap"]["source_roots"] == ["."] and tool["mypy"]["files"] == ["library"]
+    assert tool["daep"]["source_roots"] == ["."] and tool["mypy"]["files"] == ["library"]
     assert tool["mutmut"]["source_paths"] == ["library/"]
 
 
@@ -116,7 +116,7 @@ def test_the_template_becomes_a_new_project(tmp_path: Path) -> None:
     shutil.copytree(ROOT, root, ignore=ignore)
     install.start(root, "library")
     left = {path.relative_to(root).as_posix() for path in root.rglob("*") if path.is_file()}
-    assert "src/library/__init__.py" in left and "docs/DAP.md" in left
+    assert "src/library/__init__.py" in left and "docs/DAEP.md" in left
     assert not {name for name in left if "shop" in name or name.startswith("templates/")}
     assert not left & {"install.py", "specs/001-example-feature/spec.md", "LICENSE"}
     for name in ("pyproject.toml", "CLAUDE.md", "README.md", "roadmap/plan.md"):

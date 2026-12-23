@@ -1,4 +1,4 @@
-"""The DAP gate: ruff, mypy --strict, import-linter, tests and coverage in one command.
+"""The DAEP gate: ruff, mypy --strict, import-linter, tests and coverage in one command.
 
     python scripts/gate.py check <file>       # after an edit: ruff, mypy and that file's tests
     python scripts/gate.py gate               # before you call it done: everything since main
@@ -21,7 +21,7 @@ are the ones that import it or are named after it; CI runs the full suite.
 
 Settings, in pyproject.toml:
 
-    [tool.dap]
+    [tool.daep]
     source_roots = ["src"]  # folders that contain your packages; "." for a flat layout
     coverage_min = 90       # percent, for each changed file
 """
@@ -50,7 +50,7 @@ def _pyproject() -> dict[str, Any]:
 
 
 def _settings() -> dict[str, Any]:
-    settings: dict[str, Any] = _pyproject().get("tool", {}).get("dap", {})
+    settings: dict[str, Any] = _pyproject().get("tool", {}).get("daep", {})
     return settings
 
 

@@ -1,7 +1,7 @@
 # /// script
 # requires-python = ">=3.12"
 # ///
-"""Adds the Deterministic Agentic Protocol to a Python project.
+"""Adds the Deterministic Agentic Engineering Protocol to a Python project.
 
     uv run install.py [FOLDER]          # an existing project (default: the current folder)
     uv run install.py --start PACKAGE   # this checkout of the template becomes your project
@@ -25,7 +25,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-REPO = "https://github.com/yago061/deterministic-agentic-protocol"
+REPO = "https://github.com/yago061/deterministic-agentic-engineering-protocol"
 EXAMPLE = "shop"
 DEV_TOOLS = (
     "diff-cover",
@@ -38,7 +38,7 @@ DEV_TOOLS = (
     "pytest-cov",
     "ruff",
 )
-COPIED = (".claude/agents", ".claude/hooks", "scripts", "specs/_template", "docs/DAP.md")
+COPIED = (".claude/agents", ".claude/hooks", "scripts", "specs/_template", "docs/DAEP.md")
 ONLY_IN_THE_TEMPLATE = (
     "CLAUDE.md",
     "LICENSE",
@@ -47,11 +47,11 @@ ONLY_IN_THE_TEMPLATE = (
     "docs/01-vision.md",
     "docs/02-flows.md",
     "docs/03-architecture.md",
-    "docs/DAP.es.md",
-    "docs/dap-in-5-minutes.md",
-    "docs/dap-in-5-minutes.es.md",
-    "docs/dap-in-5-minutes.pdf",
-    "docs/dap-in-5-minutes.es.pdf",
+    "docs/DAEP.es.md",
+    "docs/daep-in-5-minutes.md",
+    "docs/daep-in-5-minutes.es.md",
+    "docs/daep-in-5-minutes.pdf",
+    "docs/daep-in-5-minutes.es.pdf",
     "install.py",
     "roadmap/plan.md",
     f"src/{EXAMPLE}",
@@ -172,7 +172,7 @@ def install(source: Path, project: Path) -> list[str]:
 
     claude = project / "CLAUDE.md"
     text = _read(claude) if claude.is_file() else _read(templates / "CLAUDE.md")
-    if "## The protocol (DAP)" not in text:
+    if "## The protocol (DAEP)" not in text:
         _write(claude, text.rstrip() + "\n\n" + _read(templates / "protocol.md"))
 
     for folder in ("features", "step_defs", "unit"):
@@ -208,7 +208,7 @@ def start(root: Path, package: str) -> None:
 def _download() -> Path:
     with urllib.request.urlopen(f"{REPO}/archive/refs/heads/main.zip") as response:
         archive = zipfile.ZipFile(io.BytesIO(response.read()))
-    folder = Path(tempfile.mkdtemp(prefix="dap-"))
+    folder = Path(tempfile.mkdtemp(prefix="daep-"))
     archive.extractall(folder)
     return next(folder.iterdir())
 
@@ -250,7 +250,9 @@ def main(argv: list[str]) -> int:
 
     project = Path(options.folder).resolve()
     if not (project / ".git").exists():
-        sys.exit("This is not a git repository. Run `git init` and commit first: DAP relies on it.")
+        sys.exit(
+            "This is not a git repository. Run `git init` and commit first: DAEP relies on it."
+        )
     head = ["git", "rev-parse", "--verify", "-q", "HEAD"]
     if subprocess.run(head, cwd=project, capture_output=True).returncode != 0:
         sys.exit("This repository has no commits. Make the first commit, then install.")

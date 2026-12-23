@@ -1,4 +1,4 @@
-[tool.dap]
+[tool.daep]
 source_roots = ["src"]
 coverage_min = 90
 

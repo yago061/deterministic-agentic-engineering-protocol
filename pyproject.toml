@@ -1,7 +1,7 @@
 [project]
 name = "shop"
 version = "0.1.0"
-description = "Worked example of the Deterministic Agentic Protocol"
+description = "Worked example of the Deterministic Agentic Engineering Protocol"
 requires-python = ">=3.12"
 dependencies = ["pydantic>=2"]
 
@@ -22,7 +22,7 @@ dev = [
 requires = ["uv_build>=0.14.0,<0.15.0"]
 build-backend = "uv_build"
 
-[tool.dap]
+[tool.daep]
 source_roots = ["src"]
 coverage_min = 90
 
