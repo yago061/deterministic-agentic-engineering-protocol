@@ -1,0 +1,38 @@
+[tool.dap]
+source_roots = ["src"]
+coverage_min = 90
+
+[tool.pytest.ini_options]
+bdd_features_base_dir = "tests/features"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF100"]
+
+[tool.mypy]
+strict = true
+files = ["src"]
+mypy_path = ["src"]
+explicit_package_bases = true
+plugins = ["pydantic.mypy"]
+
+[tool.coverage.run]
+omit = ["*/tests/*", "tests/*"]
+
+[tool.coverage.report]
+include_namespace_packages = true  # a new module without __init__.py must count as untested
+
+[tool.mutmut]
+source_paths = ["src/"]
+pytest_add_cli_args_test_selection = ["tests/unit/", "tests/step_defs/"]
+
+[tool.importlinter]
+root_packages = ["@@PACKAGE@@"]
+
+[[tool.importlinter.contracts]]
+# Each layer may only import the ones below it. Parentheses: optional, it may not exist yet.
+name = "layers"
+type = "layers"
+layers = ["(@@PACKAGE@@.infrastructure)", "(@@PACKAGE@@.application)", "(@@PACKAGE@@.domain)"]

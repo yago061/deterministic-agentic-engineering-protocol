@@ -1,0 +1,68 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-tasks.sh",
+            "timeout": 30,
+            "statusMessage": "Tasks from the roadmap"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/agent-gate.sh hook-agent-edit",
+            "timeout": 60,
+            "statusMessage": "May this agent edit this file?"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/post-edit-check.sh",
+            "timeout": 300,
+            "statusMessage": "ruff, mypy and the file's tests"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "spec-qa-architect|python-implementer",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/agent-gate.sh hook-agent-stop",
+            "timeout": 900,
+            "statusMessage": "Handover: RED, seal and GREEN"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop-quality-gate.sh",
+            "timeout": 900,
+            "statusMessage": "Gate: style, types, layers, tests, coverage"
+          }
+        ]
+      }
+    ]
+  }
+}
