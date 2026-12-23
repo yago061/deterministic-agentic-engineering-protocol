@@ -1,6 +1,6 @@
 # Deterministic Agentic Protocol (DAP)
 
-**An end-to-end engineering process for building software with AI agents. It makes architectural drift, context rot and silent technical debt harder to introduce and easier to catch.**
+**An end-to-end engineering methodology for building software with AI agents. It makes architectural drift, context rot and silent technical debt harder to introduce and easier to catch.**
 
 [Español](README.es.md) · [Full guide](docs/DAP.md) · [Read it in 5 minutes](docs/dap-in-5-minutes.md) ([PDF](docs/dap-in-5-minutes.pdf))
 
