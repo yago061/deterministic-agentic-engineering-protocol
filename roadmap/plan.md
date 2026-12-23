@@ -15,8 +15,17 @@ Each phase is a heading `### Phase N — ...` (day, week, milestone or sprint al
 
 **Goal:** let a customer apply a coupon to an order.
 
-- [ ] `Coupon` contract with its code, percentage and expiry date.
-- [ ] `issue_invoice` accepts a valid coupon and rejects an expired one.
+- [x] `Coupon` contract with its code, percentage and expiry date.
+- [x] `issue_invoice` accepts a valid coupon and rejects an expired one.
 
 **Done when**
 - A coupon that expired yesterday is rejected; one that expires today is not.
+
+### Phase 3 — Order limits
+
+**Goal:** reject an impossible amount with a clear error. The reviewer found this one while checking phase 2.
+
+- [ ] `Order` rejects an amount above a maximum.
+
+**Done when**
+- An order of 1234567890123456789012345678.90 is a validation error, not a `decimal.InvalidOperation`.

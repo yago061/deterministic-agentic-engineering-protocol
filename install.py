@@ -56,10 +56,14 @@ ONLY_IN_THE_TEMPLATE = (
     "roadmap/plan.md",
     f"src/{EXAMPLE}",
     "specs/001-example-feature",
+    "specs/002-coupons",
     "templates",
+    "tests/features/coupons.feature",
     "tests/features/volume_discount.feature",
     "tests/protocol",
+    "tests/step_defs/test_coupons.py",
     "tests/step_defs/test_volume_discount.py",
+    "tests/unit/test_domain_coupons.py",
     "tests/unit/test_domain_invoicing.py",
 )
 IGNORED = (

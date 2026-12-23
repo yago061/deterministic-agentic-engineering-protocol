@@ -11,6 +11,9 @@ sequenceDiagram
     alt valid amount
         A->>D: Order
         D-->>C: Invoice (discount and total)
+    else expired coupon
+        A->>D: Order and Coupon
+        D-->>C: CouponExpiredError, no invoice
     else negative amount
         A-->>C: validation error
     end

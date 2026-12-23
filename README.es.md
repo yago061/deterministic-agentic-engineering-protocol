@@ -22,7 +22,14 @@ Una implementación de referencia completa para **Python y Claude Code**, con un
 - **Hooks del ciclo de vida y un único gate.** Bloquean por estilo (`ruff`), tipado estricto (`mypy --strict`), límites entre capas (`import-linter`), pruebas que fallan y cobertura por debajo del 90 % en cualquier fichero cambiado.
 - **Pruebas pensadas para encontrar errores.** El rol de QA trabaja con escenarios BDD (`pytest-bdd`), TDD y pruebas basadas en propiedades (`Hypothesis`). `mutmut` comprueba, cuando se lo pides, que esas pruebas detectan el código roto.
 - **Un roadmap que alimenta al agente.** Cada sesión empieza con la fase actual ya convertida en `tasks.md` y la siguiente tarea en pantalla.
-- **Una funcionalidad terminada para leer**, del spec al código: [`specs/001-example-feature`](specs/001-example-feature/spec.md).
+- **Dos funcionalidades terminadas para leer**, del spec al código: [`001-example-feature`](specs/001-example-feature/spec.md) y [`002-coupons`](specs/002-coupons/spec.md), que construyeron los tres subagentes a partir de su spec.
+
+### Probado con fallos inyectados a propósito
+
+- **Qué rompimos.** En una copia del ejemplo de los cupones borramos las pruebas de un criterio de aceptación. En otra metimos un error de lógica, aceptar cupones caducados en pedidos grandes, y quitamos la prueba que lo detectaría. El gate estaba en verde en las dos.
+- **Qué pasó.** El revisor rechazó las dos y señaló el hueco exacto, con un caso que fallaba. QA escribió las pruebas que faltaban, el hook volvió a sellarlas, el implementador corrigió el error y la segunda revisión aprobó.
+- **Quién ayudó.** Nadie, desde la primera revisión hasta el cierre.
+- **Qué demuestra.** Que el ciclo funciona con dos fallos en una funcionalidad pequeña, no una tasa de detección. El ejemplo terminado está en [`specs/002-coupons`](specs/002-coupons/spec.md).
 
 ## Empezar
 
@@ -51,6 +58,44 @@ Eso quita el ejemplo y deja un proyecto vacío con el protocolo puesto.
 2. Abre Claude Code en la carpeta. Te dice qué tarea toca.
 3. Pide: *«Redacta el spec de esta fase»*. Léelo y apruébalo.
 4. Pide: *«Implementa T1»*.
+
+## El día a día
+
+Hablas con Claude Code como siempre. El protocolo decide quién hace cada cosa y qué tiene que cumplirse antes de seguir.
+
+**Una funcionalidad nueva, de principio a fin**
+
+| Tú | Qué pasa |
+| --- | --- |
+| *«¿Qué toca ahora?»* | Claude responde con el roadmap: la fase, la siguiente tarea y si su spec está aprobado |
+| *«Redacta el spec de los cupones»* | Escribe `specs/002-coupons/spec.md` y se para |
+| Lo lees. *«Un cupón todavía vale el día que caduca. Cambia eso y queda aprobado»* | Corrige el spec y escribe `**Status:** approved (fecha)` |
+| *«Implementa T1»* | QA escribe pruebas que fallan, el implementador hace que pasen y el revisor intenta rechazar el resultado |
+| Lees el diff, haces commit y ejecutas `/clear` | La siguiente tarea empieza con el contexto limpio |
+
+Tu tiempo se va en dos momentos: **leer el spec** y **leer el diff**.
+
+**Qué ves cuando preguntas qué toca**
+
+```text
+Current roadmap phase: Phase 2 — Coupons.
+- Tasks: specs/002-coupons/tasks.md (2 open).
+- Next: T1 · `Coupon` contract with its code, percentage and expiry date.
+- specs/002-coupons/spec.md: missing. Draft it from specs/_template/ and ask for approval before any code.
+```
+
+**Otros días**
+
+| Situación | Qué haces |
+| --- | --- |
+| **Un error**: «un cupón del 100 % falla» | *«Añade el caso al spec de cupones y una tarea para arreglarlo.»* Lo apruebas, y después *«Implementa T2»*. QA reproduce el error con una prueba que falla antes de que nadie toque el código |
+| **Has cambiado de idea** sobre una regla | Cambia primero el spec y vuelve a aprobarlo. El código y las pruebas siguen al spec, no al chat |
+| **Una errata, un comentario, un documento** | Pídelo sin más. Sin spec ni subagentes; el gate sigue comprobando cualquier fichero Python que cambies |
+| **La tarea es demasiado grande** | *«Parte T3 en tareas que quepan en una sesión»* |
+| **El revisor rechaza el trabajo** | Nada: los bloqueos vuelven al implementador o a QA. Tras tres vueltas, se para y te pregunta |
+| **El agente dice que una prueba está mal** | Decide quién tiene razón leyendo el spec. Si está mal la prueba, *«Devuélvela a QA»* |
+| **Has editado tú una prueba sellada** | `uv run python scripts/gate.py seal` |
+| **Quieres comprobarlo a mano** | `uv run python scripts/gate.py gate` |
 
 ## El ciclo de 7 fases
 
@@ -119,7 +164,8 @@ scripts/
 specs/
   _template/             spec, tareas y progreso para copiar
   001-example-feature/   una funcionalidad terminada, del spec al código
-src/shop/, tests/        el código y las pruebas de esa funcionalidad
+  002-coupons/           otra, construida por los tres subagentes
+src/shop/, tests/        el código y las pruebas de las dos
 templates/               lo que el instalador pone en tu proyecto
 CLAUDE.md · Makefile · pyproject.toml
 ```

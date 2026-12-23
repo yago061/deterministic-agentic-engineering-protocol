@@ -118,7 +118,9 @@ def test_the_template_becomes_a_new_project(tmp_path: Path) -> None:
     left = {path.relative_to(root).as_posix() for path in root.rglob("*") if path.is_file()}
     assert "src/library/__init__.py" in left and "docs/DAEP.md" in left
     assert not {name for name in left if "shop" in name or name.startswith("templates/")}
-    assert not left & {"install.py", "specs/001-example-feature/spec.md", "LICENSE"}
+    assert not left & {"install.py", "LICENSE"}
+    examples = {name for name in left if name.startswith(("specs/", "tests/"))}
+    assert {n for n in examples if "/_template/" not in n and not n.endswith("/.gitkeep")} == set()
     for name in ("pyproject.toml", "CLAUDE.md", "README.md", "roadmap/plan.md"):
         text = _read(root / name).lower()
         assert "shop" not in text and "@@" not in text, name

@@ -22,7 +22,14 @@ A complete reference implementation for **Python and Claude Code**, with a [map 
 - **Lifecycle hooks and one gate.** They block on style (`ruff`), strict typing (`mypy --strict`), layer boundaries (`import-linter`), failing tests, and coverage below 90% in any changed file.
 - **Tests that are meant to find bugs.** The QA role works with BDD scenarios (`pytest-bdd`), TDD and property-based tests (`Hypothesis`). `mutmut` checks on demand that those tests notice broken code.
 - **A roadmap that feeds the agent.** Each session starts with the current phase already turned into `tasks.md` and the next task on screen.
-- **A finished feature to read**, from its spec to its code: [`specs/001-example-feature`](specs/001-example-feature/spec.md).
+- **Two finished features to read**, from spec to code: [`001-example-feature`](specs/001-example-feature/spec.md) and [`002-coupons`](specs/002-coupons/spec.md), which the three subagents built from its spec.
+
+### Tested against adversarial fault injection
+
+- **What we broke.** In one copy of the coupons example we deleted the tests of an acceptance criterion. In another we planted a logic bug, expired coupons accepted on large orders, and removed the test that would catch it. The gate was green in both.
+- **What happened.** The reviewer rejected both and named the exact gap, with a case that failed. QA wrote the missing tests, the hook sealed them again, the implementer fixed the bug, and the second review approved.
+- **Who helped.** Nobody, from the first review to the close.
+- **What it proves.** That the loop works on two faults in one small feature, not a detection rate. The finished example is in [`specs/002-coupons`](specs/002-coupons/spec.md).
 
 ## Quick start
 
@@ -51,6 +58,44 @@ That removes the example and leaves an empty project under the protocol.
 2. Open Claude Code in the folder. It tells you which task is next.
 3. Ask: *"Draft the spec for this phase"*. Read it and approve it.
 4. Ask: *"Implement T1"*.
+
+## Day to day
+
+You talk to Claude Code as usual. The protocol decides who does what, and what has to be true before it goes on.
+
+**A new feature, from start to finish**
+
+| You | What happens |
+| --- | --- |
+| *"What's next?"* | Claude answers from the roadmap: the phase, the next task and whether its spec is approved |
+| *"Draft the spec for coupons"* | It writes `specs/002-coupons/spec.md` and stops |
+| You read it. *"A coupon is still valid on the day it expires. Change that and it's approved"* | It corrects the spec and writes `**Status:** approved (date)` |
+| *"Implement T1"* | QA writes failing tests, the implementer makes them pass, the reviewer tries to reject the result |
+| You read the diff, commit and run `/clear` | The next task starts with a clean context |
+
+Your time goes into two moments: **reading the spec** and **reading the diff**.
+
+**What you see when you ask what is next**
+
+```text
+Current roadmap phase: Phase 2 — Coupons.
+- Tasks: specs/002-coupons/tasks.md (2 open).
+- Next: T1 · `Coupon` contract with its code, percentage and expiry date.
+- specs/002-coupons/spec.md: missing. Draft it from specs/_template/ and ask for approval before any code.
+```
+
+**Other days**
+
+| Situation | What to do |
+| --- | --- |
+| **A bug**: "a 100% coupon fails" | *"Add the case to the coupons spec and a task to fix it."* Approve it, then *"Implement T2"*. QA reproduces the bug with a failing test before anyone touches the code |
+| **You changed your mind** about a rule | Change the spec first and approve it again. Code and tests follow the spec, not the chat |
+| **A typo, a comment, a document** | Just ask for it. No spec, no subagents; the gate still checks any Python file you change |
+| **The task is too big** | *"Split T3 into tasks that fit in one session"* |
+| **The reviewer rejects the work** | Nothing to do: the blockers go back to the implementer or to QA. After three rounds it stops and asks you |
+| **The agent says a test is wrong** | Decide who is right by reading the spec. If the test is wrong, *"Send it back to QA"* |
+| **You edited a sealed test yourself** | `uv run python scripts/gate.py seal` |
+| **You want to check by hand** | `uv run python scripts/gate.py gate` |
 
 ## The 7-phase lifecycle
 
@@ -119,7 +164,8 @@ scripts/
 specs/
   _template/             spec, tasks and progress to copy
   001-example-feature/   a finished feature, from spec to code
-src/shop/, tests/        the code and tests of that feature
+  002-coupons/           a second one, built by the three subagents
+src/shop/, tests/        the code and tests of both
 templates/               what the installer puts in your project
 CLAUDE.md · Makefile · pyproject.toml
 ```
