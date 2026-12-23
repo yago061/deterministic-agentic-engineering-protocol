@@ -101,7 +101,7 @@ RED matters because a test that has never failed proves nothing: it may be check
 | After every edit | ruff, mypy and that file's tests | the error goes straight back to the agent |
 | When a subagent ends | RED for QA; seal and gate for the implementer | it cannot hand over yet |
 | When the turn ends | the whole gate on what changed | it is sent back once, then you are warned |
-| On every pull request | gate, full suite and lint in CI | the check goes red |
+| On every pull request | gate and full suite in your CI | the check goes red |
 
 **Mutation testing** is run by hand on the modules that matter. It breaks your code on purpose and checks that some test notices. While we built the example in this repository, every test was green and coverage was met, and two mutants survived: nobody had tested an order of *exactly* €100. Coverage says a line ran. Mutation says somebody would notice if it were wrong.
 
@@ -223,6 +223,13 @@ uv run python scripts/gate.py baseline --tests
 ```
 
 The debt is stored in `gate/`. Known problems do not block; new ones do. When you fix some, run the command again and the list shrinks. Never run it to get a new error through: that is the one way to cheat the gate, and the diff of `gate/` shows it.
+
+The installer does not touch your CI. Add these two steps to it, so that the last word does not depend on anyone's machine:
+
+```yaml
+- run: uv run python scripts/gate.py gate   # needs the full history: fetch-depth: 0
+- run: uv run pytest
+```
 
 Commit, and open Claude Code. You do not need to write specs for what already exists: start with the next change.
 

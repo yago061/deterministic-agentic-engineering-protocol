@@ -101,7 +101,7 @@ El RED importa porque una prueba que nunca ha fallado no demuestra nada: puede e
 | Después de cada edición | ruff, mypy y las pruebas de ese fichero | el error vuelve directo al agente |
 | Al acabar un subagente | RED para QA; sello y gate para el implementador | todavía no puede entregar |
 | Al acabar el turno | el gate completo sobre lo que cambió | vuelve una vez al agente y después te avisa |
-| En cada pull request | gate, suite completa y lint en la CI | la comprobación se pone roja |
+| En cada pull request | gate y suite completa en tu CI | la comprobación se pone roja |
 
 Las **pruebas de mutación** se lanzan a mano en los módulos que importan. Rompen tu código a propósito y miran si alguna prueba se entera. Mientras hacíamos el ejemplo de este repositorio, todas las pruebas estaban en verde y la cobertura cumplía, y sobrevivieron dos mutantes: nadie había probado un pedido de *exactamente* 100 €. La cobertura dice que una línea se ejecutó. La mutación dice que alguien se daría cuenta si estuviera mal.
 
@@ -223,6 +223,13 @@ uv run python scripts/gate.py baseline --tests
 ```
 
 La deuda se guarda en `gate/`. Lo conocido no bloquea; lo nuevo, sí. Cuando arregles algo, repite la orden y la lista encoge. No la uses nunca para colar un error nuevo: es la única forma de engañar al gate, y se ve en el diff de `gate/`.
+
+El instalador no toca tu CI. Añádele estos dos pasos, para que la última palabra no dependa del ordenador de nadie:
+
+```yaml
+- run: uv run python scripts/gate.py gate   # necesita todo el historial: fetch-depth: 0
+- run: uv run pytest
+```
 
 Haz commit y abre Claude Code. No hace falta escribir specs de lo que ya existe: empieza por el próximo cambio.
 
