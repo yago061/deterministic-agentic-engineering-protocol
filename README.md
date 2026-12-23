@@ -2,7 +2,7 @@
 
 **Your coding agent will not always write the right code. DAP makes sure the wrong code does not get through.**
 
-[Español](README.es.md) · [Full guide](docs/DAP.md) · [Read it in 5 minutes](docs/dap-in-5-minutes.md)
+[Español](README.es.md) · [Full guide](docs/DAP.md) · [Read it in 5 minutes](docs/dap-in-5-minutes.md) ([PDF](docs/dap-in-5-minutes.pdf))
 
 DAP is a way of working with coding agents: seven phases, from the idea to a clean context, and four technical layers that run them. The agent proposes. Scripts with exit codes decide whether it may go on.
 

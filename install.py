@@ -50,6 +50,8 @@ ONLY_IN_THE_TEMPLATE = (
     "docs/DAP.es.md",
     "docs/dap-in-5-minutes.md",
     "docs/dap-in-5-minutes.es.md",
+    "docs/dap-in-5-minutes.pdf",
+    "docs/dap-in-5-minutes.es.pdf",
     "install.py",
     "roadmap/plan.md",
     f"src/{EXAMPLE}",
