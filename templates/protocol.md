@@ -4,7 +4,7 @@ Full guide: `docs/DAEP.md`. It applies to every change of behaviour; a typo or a
 
 1. **No code without an approved spec.** If `specs/<feature>/spec.md` is missing, draft it from `specs/_template/` and ask for approval. Only a person approves: write `**Status:** approved (date)` only when the user says so explicitly.
 2. **One task per loop**, taken from `specs/<feature>/tasks.md`. If it does not fit in 40% of the context window, split it.
-3. **Never work around a block.** No regenerated `gate/`, no `type: ignore`, no relaxed test to make something pass.
+3. **Never work around a block.** No regenerated `gate/`, no `type: ignore`, no relaxed test, no `gate.py seal` to make something pass. That command is for people.
 
 ### Delegation
 
@@ -12,8 +12,8 @@ When the user asks you to implement a task, you are the **orchestrator** and wri
 
 1. **`spec-qa-architect`**: contracts and tests in RED. When it ends, a hook requires them to fail and seals them.
 2. **`python-implementer`**: source code until GREEN. When it ends, a hook requires the seal intact and the gate green.
-3. **`adversarial-reviewer`**: `APPROVED` or blockers, which go back to the implementer (or to QA, if the test is what is wrong). After three rounds, stop and ask.
-4. **Close**: tick the task in `tasks.md`, update `progress.md` (5 lines at most: done, decided, next) and ask the user to commit and run `/clear`. When the phase is finished, tick its checkboxes in the roadmap.
+3. **`adversarial-reviewer`**: `APPROVED` or blockers, which go back to the implementer (or to QA, if a test is wrong or missing). Then the reviewer looks again. After three rounds, stop and ask.
+4. **Close**: tick the task in `tasks.md`, update `progress.md` (5 lines at most: done, decided, next) and ask the user to commit and run `/clear`. The commit ends the seal, so do not start another task before it. When the phase is finished, tick its checkboxes in the roadmap.
 
 Give each subagent only the path of the spec and the task id. It reads the rest from the files.
 

@@ -3,6 +3,7 @@
     python scripts/gate.py check <file>       # after an edit: ruff, mypy and that file's tests
     python scripts/gate.py gate               # before you call it done: everything since main
     python scripts/gate.py baseline [--tests] # record the debt the project already has
+    python scripts/gate.py seal               # a person accepts their own change to sealed tests
 
 Hooks (they read Claude Code's JSON from stdin; exit code 2 blocks):
 
@@ -13,8 +14,9 @@ Hooks (they read Claude Code's JSON from stdin; exit code 2 blocks):
     hook-agent-stop        when a subagent ends: QA must leave RED, and its tests and contracts
                            are sealed; the implementer needs the seal intact and the gate green
 
-The seal is git's index. What the QA agent leaves behind is staged, so any later difference
-between those files and the index is tampering, no matter which tool did it.
+The seal: what the QA agent leaves behind is staged, and git's index entries are recorded in the
+git folder. Until the next commit, any difference between the files, the index and that record is
+tampering, no matter which tool did it, `git add` included.
 
 Only NEW problems block: known mypy errors and failing tests live in `gate/`. "A file's tests"
 are the ones that import it or are named after it; CI runs the full suite.
@@ -391,16 +393,65 @@ def guard_implementer(path: str) -> str | None:
     return None
 
 
+def _seal_file() -> Path:
+    return ROOT / _git("rev-parse", "--git-path", "daep-seal.json")[0]
+
+
+def _seal_record() -> dict[str, Any] | None:
+    """What was sealed since the last commit, if anything."""
+    path = _seal_file()
+    if not path.is_file():
+        return None
+    record: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return record if record["head"] == _git("rev-parse", "HEAD")[0] else None
+
+
+def _sealed_entries() -> list[str]:
+    """`mode blob stage<tab>path` in git's index, for tests and contracts."""
+    return [line for line in _git("ls-files", "-s") if is_sealed_path(line.partition("\t")[2])]
+
+
+def _tasks_done() -> int:
+    tasks = ROOT.glob("specs/[!_]*/tasks.md")
+    return sum(path.read_text(encoding="utf-8").count("- [x]") for path in tasks)
+
+
+def _not_staged() -> set[str]:
+    changed = _git("diff", "--name-only") + _git("ls-files", "--others", "--exclude-standard")
+    return {path for path in changed if is_sealed_path(path)}
+
+
 def broken_seal() -> list[str]:
     """Tests and contracts that are no longer as the QA agent left them."""
-    changed = _git("diff", "--name-only") + _git("ls-files", "--others", "--exclude-standard")
-    return sorted({path for path in changed if is_sealed_path(path)})
+    record = _seal_record()
+    moved = set(record["entries"]) ^ set(_sealed_entries()) if record else set()
+    return sorted(_not_staged() | {entry.partition("\t")[2] for entry in moved})
 
 
 def seal() -> None:
-    paths = broken_seal()
+    paths = sorted(_not_staged())
     if paths:
         _git("add", "-A", "--", *paths)
+    head = _git("rev-parse", "HEAD")[0]
+    record = {"head": head, "tasks_done": _tasks_done(), "entries": _sealed_entries()}
+    _seal_file().write_text(json.dumps(record), encoding="utf-8")
+
+
+def seal_problems() -> list[str]:
+    touched = broken_seal() if _seal_record() else []
+    if not touched:
+        return []
+    return [
+        "sealed tests or contracts were changed. Undo it with `git restore <file>`, or delete the "
+        "files you created. If they were staged, or a person changed them, stop and report it: "
+        "only a person runs `gate.py seal`.\n" + "\n".join(touched)
+    ]
+
+
+def _reinforcing() -> bool:
+    """The task already had its RED and is still open: QA is back because of the review."""
+    record = _seal_record()
+    return record is not None and record["tasks_done"] == _tasks_done()
 
 
 def qa_problems() -> list[str]:
@@ -409,19 +460,20 @@ def qa_problems() -> list[str]:
         return ["there is no new or changed test."]
     problems = _ruff(tests) + _mypy()
     code, out = _run("-m", "pytest", *tests, "-q", "-p", "no:cacheprovider")
-    if code == 0:
+    if code == 0 and not _reinforcing():
         problems.append("the tests already pass, so they do not prove anything is missing (RED).")
-    elif code != 1:
+    elif code not in (0, 1):
         problems.append(f"the tests do not even run (code {code}):\n{out[-3000:]}")
     return problems
 
 
 def implementer_problems() -> list[str]:
-    touched = broken_seal()
-    if touched:
-        advice = "undo it with `git restore <file>`, or delete the files you created"
-        return [f"sealed tests or contracts were changed; {advice}:\n" + "\n".join(touched)]
-    return gate("HEAD")
+    if _seal_record() is None and (loose := broken_seal()):
+        return [
+            "these tests or contracts are not sealed, so QA has not handed them over. "
+            "Leave them as they are, stop and report it:\n" + "\n".join(loose)
+        ]
+    return seal_problems() or gate("HEAD")
 
 
 # ── Entry point ──────────────────────────────────────────────────────────────
@@ -464,13 +516,13 @@ def _hook(command: str, payload: dict[str, Any]) -> int:
         return 2 if problems else 0
     if command == "hook-agent-stop":
         if agent == QA_AGENT:
-            code = _finish(qa_problems(), payload)
-            if code == 0:
+            problems = qa_problems()
+            if not problems:
                 seal()
-            return code
+            return _finish(problems, payload)
         return _finish(implementer_problems(), payload) if agent == IMPLEMENTER_AGENT else 0
     if command == "hook-stop":
-        return _finish(gate("HEAD"), payload) if _changed("HEAD") else 0
+        return _finish(seal_problems() + (gate("HEAD") if _changed("HEAD") else []), payload)
     print(f"Unknown hook: {command}", file=sys.stderr)
     return 1
 
@@ -485,10 +537,14 @@ def main(argv: list[str]) -> int:
     if command == "baseline":
         baseline("--tests" in argv)
         return 0
+    if command == "seal":
+        seal()
+        print("Sealed: tests and contracts as they are now.")
+        return 0
     if command == "check" and len(argv) == 2:
         problems = check(_posix(argv[1]))
     elif command == "gate":
-        problems = gate(_base())
+        problems = seal_problems() + gate(_base())
     else:
         print(__doc__)
         return 2

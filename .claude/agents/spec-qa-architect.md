@@ -14,6 +14,8 @@ Read only `specs/<feature>/spec.md`, the task and `docs/03-architecture.md`. If 
 3. **TDD:** unit and property tests (Hypothesis: empty, negative, boundary values and dates) in `tests/unit/`.
 4. **Check:** `uv run --no-sync mypy` for the contracts and `uv run --no-sync pytest <your tests>` for the RED. They must fail because the logic is missing, not because of a syntax or import error. When you finish, a hook enforces this and seals tests and contracts in git's index.
 
+**If you are called back after a review**, change only what its blockers ask for. A test you add or strengthen may pass at once, because the code is already there. Then say which mistake it would catch, and check it if you can.
+
 CRITICAL RULE: never implement business logic. Leave only signatures with `raise NotImplementedError`.
 
 Return: files created, which tests fail and why, and anything ambiguous in the spec.

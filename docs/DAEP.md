@@ -167,7 +167,11 @@ The `.sh` files are a few lines long. The logic is in Python so that it can be t
 
 **Coverage per file.** An average lies: a new module with no tests at all can hide inside a 94% total.
 
-**The seal.** When QA finishes and its tests fail as they should, the hook runs `git add` on tests and contracts. From then on git's index holds the agreed version. When the implementer finishes, the gate compares the files with the index. It does not matter whether the change came from the edit tool, `sed` or a redirection: if they differ, the implementer cannot hand over.
+**The seal.** When QA finishes and its tests fail as they should, the hook stages tests and contracts and records those index entries in the git folder. That is the agreed version until the next commit. When the implementer finishes, the gate compares files, index and record. It does not matter whether the change came from the edit tool, `sed`, a redirection or `git add`: if they differ, the implementer cannot hand over.
+
+**After a review.** The reviewer may ask QA for a missing test. By then the code exists, so a good test can pass at once. The hook accepts that only while the same task is open and already had its RED. The next task needs a RED of its own.
+
+**When you change a sealed test yourself**, run `uv run python scripts/gate.py seal`. It is for people: the agents' instructions forbid it.
 
 ## One task, start to finish
 
@@ -274,7 +278,8 @@ coverage_min = 90       # percent, for each changed file
 | --- | --- |
 | the tests already pass | The test checks something that exists. Test what is missing. |
 | the tests do not even run | It is an import or syntax error, not a RED. Leave the signatures with `raise NotImplementedError`. |
-| sealed tests or contracts were changed | `git restore <file>`. If the test really is wrong, that goes back to QA. |
+| sealed tests or contracts were changed | `git restore <file>`. If the test really is wrong, that goes back to QA. If you changed it yourself, `gate.py seal`. |
+| tests or contracts are not sealed | QA ended without a valid RED. Ask for QA again. |
 | changed files without any test | Write the test. The gate looks for tests that import the module or are named after it. |
 | the turn ended between RED and GREEN | Expected: the tests fail on purpose. Continue with the implementer. |
 | hooks do nothing | Accept the workspace trust prompt in Claude Code and look at `/hooks`. On Windows, check that Git Bash is installed. |
@@ -283,14 +288,14 @@ coverage_min = 90       # percent, for each changed file
 
 - **Green does not mean correct.** It means the code does what the tests ask. A wrong spec gives you wrong code, well tested.
 - **The approval is text.** The subagents cannot edit `spec.md` with their edit tools, but nothing signs that line. Review it in the diff.
-- **The shell is not intercepted.** The seal catches what the implementer changes through it, unless it also runs `git add`. Its instructions forbid that. The reviewer also has a shell to run the checks.
+- **The shell is not intercepted.** The seal catches what the implementer changes through it, `git add` included. It does not stop an agent that reseals with `gate.py seal` or commits; its instructions forbid both. The reviewer also has a shell to run the checks.
 - **The final gate insists once.** Then it warns you, so that a problem the agent cannot solve does not become an endless loop.
 - **Related tests are the direct ones**: those that import the module or carry its name. CI runs the full suite.
 - **It costs more.** Three agents and several test runs per task. Use it for changes of behaviour, not for typos.
 
 ## Other stacks
 
-DAEP is a method, not a Python library. The seven phases, the three roles and the RED → seal → GREEN handover stay the same in any language. This repository ships them ready to use for **Python + Claude Code**; elsewhere you swap the tools.
+DAEP is a methodology, not a Python library. The seven phases, the three roles and the RED → seal → GREEN handover stay the same in any language. This repository ships them ready to use for **Python + Claude Code**; elsewhere you swap the tools.
 
 | Check | Python (included) | TypeScript | Go | Rust |
 | --- | --- | --- | --- | --- |

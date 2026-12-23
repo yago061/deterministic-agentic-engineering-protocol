@@ -167,7 +167,11 @@ Los `.sh` tienen unas pocas líneas. La lógica está en Python para poder proba
 
 **Cobertura por fichero.** Una media engaña: un módulo nuevo sin ninguna prueba puede esconderse dentro de un 94 % total.
 
-**El sello.** Cuando QA termina y sus pruebas fallan como deben, el hook hace `git add` de pruebas y contratos. Desde ese momento, el índice de git guarda la versión acordada. Cuando termina el implementador, el gate compara los ficheros con el índice. Da igual que el cambio viniera de la herramienta de edición, de `sed` o de una redirección: si son distintos, no puede entregar.
+**El sello.** Cuando QA termina y sus pruebas fallan como deben, el hook añade pruebas y contratos al índice de git y anota esas entradas en la carpeta de git. Esa es la versión acordada hasta el siguiente commit. Cuando termina el implementador, el gate compara ficheros, índice y anotación. Da igual que el cambio viniera de la herramienta de edición, de `sed`, de una redirección o de `git add`: si no coinciden, el implementador no puede entregar.
+
+**Después de una revisión.** El revisor puede pedirle a QA una prueba que falta. Para entonces el código ya existe, así que una buena prueba puede pasar a la primera. El hook lo acepta solo mientras siga abierta la misma tarea y esta ya tuviera su RED. La tarea siguiente necesita el suyo.
+
+**Si cambias tú una prueba sellada**, ejecuta `uv run python scripts/gate.py seal`. Es para personas: las instrucciones de los agentes lo prohíben.
 
 ## Una tarea, de principio a fin
 
@@ -274,7 +278,8 @@ coverage_min = 90       # tanto por ciento, para cada fichero cambiado
 | --- | --- |
 | the tests already pass | La prueba comprueba algo que ya existe. Prueba lo que falta. |
 | the tests do not even run | Es un error de import o de sintaxis, no un RED. Deja las firmas con `raise NotImplementedError`. |
-| sealed tests or contracts were changed | `git restore <fichero>`. Si la prueba está mal de verdad, vuelve a QA. |
+| sealed tests or contracts were changed | `git restore <fichero>`. Si la prueba está mal de verdad, vuelve a QA. Si la cambiaste tú, `gate.py seal`. |
+| tests or contracts are not sealed | QA terminó sin un RED válido. Pide otra vez a QA. |
 | changed files without any test | Escribe la prueba. El gate busca las que importan el módulo o llevan su nombre. |
 | el turno acabó entre RED y GREEN | Es normal: las pruebas fallan a propósito. Sigue con el implementador. |
 | los hooks no hacen nada | Acepta el aviso de confianza de la carpeta en Claude Code y mira `/hooks`. En Windows, comprueba que Git Bash está instalado. |
@@ -283,14 +288,14 @@ coverage_min = 90       # tanto por ciento, para cada fichero cambiado
 
 - **Verde no significa correcto.** Significa que el código hace lo que piden las pruebas. Un spec equivocado da un código equivocado y muy bien probado.
 - **La aprobación es texto.** Los subagentes no pueden editar `spec.md` con sus herramientas de edición, pero nada firma esa línea. Revísala en el diff.
-- **La terminal no se intercepta.** El sello detecta lo que el implementador cambie desde ella, salvo que además ejecute `git add`. Sus instrucciones lo prohíben. El revisor también tiene terminal, para lanzar las comprobaciones.
+- **La terminal no se intercepta.** El sello detecta lo que el implementador cambie desde ella, incluido un `git add`. No frena a un agente que vuelva a sellar con `gate.py seal` o que haga un commit; sus instrucciones prohíben las dos cosas. El revisor también tiene terminal, para lanzar las comprobaciones.
 - **El gate final insiste una vez.** Después te avisa, para que un problema que el agente no sabe resolver no acabe en un bucle.
 - **Las pruebas relacionadas son las directas**: las que importan el módulo o llevan su nombre. La CI ejecuta la suite completa.
 - **Cuesta más.** Tres agentes y varias rondas de pruebas por tarea. Úsalo en cambios de comportamiento, no en erratas.
 
 ## Otros stacks
 
-DAEP es un método, no una librería de Python. Las siete fases, los tres roles y el paso RED → sello → GREEN son iguales en cualquier lenguaje. Este repositorio los trae listos para **Python + Claude Code**; en lo demás, cambias las herramientas.
+DAEP es una metodología, no una librería de Python. Las siete fases, los tres roles y el paso RED → sello → GREEN son iguales en cualquier lenguaje. Este repositorio los trae listos para **Python + Claude Code**; en lo demás, cambias las herramientas.
 
 | Comprobación | Python (incluido) | TypeScript | Go | Rust |
 | --- | --- | --- | --- | --- |

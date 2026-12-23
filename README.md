@@ -140,13 +140,13 @@ Start with [`specs/001-example-feature/spec.md`](specs/001-example-feature/spec.
 
 - **It does not prove the code is right.** It proves the code does what the tests ask. That is why a person approves the spec and mutation testing exists.
 - **The approval is a line in a file.** The subagents cannot write it with their edit tools, but there is no signature behind it. Read the diff.
-- **The implementer has a shell.** Editing a test through it breaks the seal, but an agent set on cheating could run `git add` and move the seal. Its instructions forbid it, and the reviewer and your diff are the last line.
-- **The final gate insists once per turn.** If the agent cannot fix the problem, it warns you instead of looping forever. CI has the last word.
+- **The implementer has a shell.** Changing a test through it breaks the seal, and so does moving the seal with `git add`. An agent set on cheating could still reseal with `gate.py seal` or commit. Its instructions forbid both, and the reviewer and your diff are the last line.
+- **A hook insists once, then warns you**, so a problem the agent cannot solve does not become an endless loop. A broken seal shows up again in the reviewer's gate and at the end of the turn. CI has the last word on everything but the seal, which only exists on your machine.
 - **It costs more tokens and time** than asking for the code directly. For a typo, skip it.
 
 ## Adapting to Other Stacks (TypeScript, Go, Rust & Cursor/Codex)
 
-DAEP is a method, not a Python library. The seven phases, the three roles and the RED → seal → GREEN handover stay the same in any language. This repository ships them ready to use for **Python + Claude Code**; elsewhere you swap the tools.
+DAEP is a methodology, not a Python library. The seven phases, the three roles and the RED → seal → GREEN handover stay the same in any language. This repository ships them ready to use for **Python + Claude Code**; elsewhere you swap the tools.
 
 | Check | Python (included) | TypeScript | Go | Rust |
 | --- | --- | --- | --- | --- |

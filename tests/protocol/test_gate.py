@@ -128,6 +128,8 @@ class Tools:
             return ["abc123"]
         if args[0] == "for-each-ref":
             return ["main"]
+        if args[0] == "rev-parse":
+            return ["abc123"]
         if args[0] == "diff":
             return self.changed
         return ["tests/unit/test_x.py"] if "--cached" in args else []
@@ -413,6 +415,90 @@ def test_the_implementer_needs_the_seal_intact_and_the_gate_green(
     _write(project, "tests/unit/test_pay.py", "")
     assert code([]) == 2 and "tests/unit/test_pay.py" in capsys.readouterr().err
     assert code([], {"stop_hook_active": True}) == 0
+
+
+GREEN = "def test_pay() -> None:\n    assert True\n"
+
+
+def _stop(stdin: Stdin, agent: str | None = None, *, again: bool = False) -> int:
+    stdin({"agent_type": agent, "stop_hook_active": again})
+    return gate.main(["hook-agent-stop" if agent else "hook-stop"])
+
+
+@pytest.fixture
+def sealed(project: Path, stdin: Stdin, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """QA has handed over T1; what the rest of the gate says does not matter here."""
+    _write(project, "specs/001-pay/tasks.md", "- [ ] **T1**\n- [ ] **T2**\n")
+    _write(project, "tests/unit/test_pay.py", RED)
+    assert _stop(stdin, QA) == 0
+    monkeypatch.setattr(gate, "gate", lambda since: [])
+    return project
+
+
+def test_letting_qa_go_without_red_does_not_seal_its_tests(
+    project: Path, stdin: Stdin, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write(project, "tests/unit/test_pay.py", GREEN)
+    assert _stop(stdin, QA) == 2
+    assert _stop(stdin, QA, again=True) == 0  # it cannot loop, but it has not handed over
+    capsys.readouterr()
+
+    assert _stop(stdin, IMPLEMENTER) == 2
+    message = capsys.readouterr().err
+    assert "not sealed" in message and "tests/unit/test_pay.py" in message
+    assert "delete" not in message  # they are QA's work, not leftovers
+
+
+def test_a_test_reinforced_after_the_review_may_pass_at_once(sealed: Path, stdin: Stdin) -> None:
+    _write(sealed, "tests/unit/test_pay.py", GREEN)
+    assert _stop(stdin, QA) == 0
+    assert gate.broken_seal() == []
+
+
+@pytest.mark.parametrize("closed_by", ["ticking it", "a commit"])
+def test_the_next_task_needs_its_own_red(
+    sealed: Path, stdin: Stdin, commit: Commit, closed_by: str
+) -> None:
+    if closed_by == "a commit":
+        commit(sealed)
+    else:
+        _write(sealed, "specs/001-pay/tasks.md", "- [x] **T1**\n- [ ] **T2**\n")
+    _write(sealed, "tests/unit/test_refund.py", GREEN)
+    _write(sealed, "tests/unit/test_pay.py", GREEN)
+    assert _stop(stdin, QA) == 2
+
+
+def test_git_add_does_not_move_the_seal(
+    sealed: Path, stdin: Stdin, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write(sealed, "tests/unit/test_pay.py", GREEN)
+    _write(sealed, "tests/unit/test_extra.py", GREEN)
+    subprocess.run(["git", "add", "-A"], cwd=sealed, check=True)
+    assert gate.broken_seal() == ["tests/unit/test_extra.py", "tests/unit/test_pay.py"]
+    assert _stop(stdin, IMPLEMENTER) == 2
+    assert "tests/unit/test_pay.py" in capsys.readouterr().err
+
+
+def test_a_broken_seal_reaches_the_reviewer_and_the_end_of_the_turn(
+    sealed: Path, stdin: Stdin
+) -> None:
+    assert gate.main(["gate"]) == 0 and _stop(stdin) == 0
+    (sealed / "tests/unit/test_pay.py").unlink()
+    assert _stop(stdin, IMPLEMENTER, again=True) == 0  # let go after insisting
+    assert gate.main(["gate"]) == 1
+    assert _stop(stdin) == 2
+
+
+def test_a_person_can_seal_their_own_change(sealed: Path, stdin: Stdin) -> None:
+    _write(sealed, "tests/unit/test_pay.py", GREEN)
+    assert gate.main(["seal"]) == 0
+    assert _stop(stdin, IMPLEMENTER) == 0
+
+
+def test_a_commit_ends_the_seal(sealed: Path, stdin: Stdin, commit: Commit) -> None:
+    commit(sealed)
+    _write(sealed, "tests/unit/test_pay.py", GREEN)
+    assert gate.main(["gate"]) == 0 and _stop(stdin) == 0
 
 
 def test_other_agents_end_without_any_check(project: Path, stdin: Stdin) -> None:

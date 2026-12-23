@@ -140,13 +140,13 @@ Empieza por [`specs/001-example-feature/spec.md`](specs/001-example-feature/spec
 
 - **No demuestra que el código sea correcto.** Demuestra que hace lo que piden las pruebas. Por eso una persona aprueba el spec y existen las pruebas de mutación.
 - **La aprobación es una línea en un fichero.** Los subagentes no pueden escribirla con sus herramientas de edición, pero no hay una firma detrás. Lee el diff.
-- **El implementador tiene una terminal.** Si cambia una prueba desde ella, rompe el sello; pero un agente empeñado en hacer trampa podría ejecutar `git add` y mover el sello. Sus instrucciones lo prohíben, y el revisor y tu diff son la última barrera.
-- **El gate final insiste una vez por turno.** Si el agente no puede arreglarlo, te avisa en lugar de entrar en bucle. La última palabra la tiene la CI.
+- **El implementador tiene una terminal.** Si cambia una prueba desde ella, rompe el sello, y también si intenta moverlo con `git add`. Un agente empeñado en hacer trampa aún podría volver a sellar con `gate.py seal` o hacer un commit. Sus instrucciones lo prohíben, y el revisor y tu diff son la última barrera.
+- **Un hook insiste una vez y después te avisa**, para que un problema que el agente no sabe resolver no acabe en un bucle. Un sello roto vuelve a salir en el gate del revisor y al final del turno. La CI tiene la última palabra en todo menos en el sello, que solo existe en tu máquina.
 - **Cuesta más tokens y tiempo** que pedir el código directamente. Para una errata, no lo uses.
 
 ## Adaptarlo a otros stacks (TypeScript, Go, Rust y Cursor/Codex)
 
-DAEP es un método, no una librería de Python. Las siete fases, los tres roles y el paso RED → sello → GREEN son iguales en cualquier lenguaje. Este repositorio los trae listos para **Python + Claude Code**; en lo demás, cambias las herramientas.
+DAEP es una metodología, no una librería de Python. Las siete fases, los tres roles y el paso RED → sello → GREEN son iguales en cualquier lenguaje. Este repositorio los trae listos para **Python + Claude Code**; en lo demás, cambias las herramientas.
 
 | Comprobación | Python (incluido) | TypeScript | Go | Rust |
 | --- | --- | --- | --- | --- |
