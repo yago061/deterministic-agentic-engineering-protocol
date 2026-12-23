@@ -268,7 +268,7 @@ def main(argv: list[str]) -> int:
     notes = install(here if (here / "templates").is_dir() else _download(), project)
     if not options.no_deps:
         _dependencies(project)
-    print("\nDAP installed.")
+    print("\nDAEP installed.")
     for note in notes:
         print(f"  - {note}")
     print(
