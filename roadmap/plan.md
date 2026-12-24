@@ -29,3 +29,14 @@ Each phase is a heading `### Phase N — ...` (day, week, milestone or sprint al
 
 **Done when**
 - An order of 1234567890123456789012345678.90 is a validation error, not a `decimal.InvalidOperation`.
+
+### Phase 4 — Seal coverage
+
+**Goal:** a green gate cannot come from changing what surrounds the tests, and a wrong test has a clean way out. A reader of the project found both gaps.
+
+- [x] Changing an existing test needs a person and a reason.
+- [x] `gate.py seal` asks the person, and is denied to subagents.
+- [x] The seal protects the pytest configuration, every `conftest.py` and the gate itself.
+
+**Done when**
+- A root `conftest.py` or a pytest option that hides a failing test blocks the implementer.

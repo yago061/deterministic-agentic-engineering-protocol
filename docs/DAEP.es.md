@@ -163,15 +163,15 @@ Los `.sh` tienen unas pocas líneas. La lógica está en Python para poder proba
 | Capas | import-linter | todo el código |
 | Comportamiento | pytest | las pruebas relacionadas con lo cambiado; la CI, todas |
 | Cobertura | diff-cover | las líneas cambiadas de **cada** fichero, 90 % |
-| Pruebas honestas | el sello | pruebas y contratos |
+| Pruebas honestas | el sello | pruebas, contratos y la configuración que las ejecuta |
 
 **Cobertura por fichero.** Una media engaña: un módulo nuevo sin ninguna prueba puede esconderse dentro de un 94 % total.
 
-**El sello.** Cuando QA termina y sus pruebas fallan como deben, el hook añade pruebas y contratos al índice de git y anota esas entradas en la carpeta de git. Esa es la versión acordada hasta el siguiente commit. Cuando termina el implementador, el gate compara ficheros, índice y anotación. Da igual que el cambio viniera de la herramienta de edición, de `sed`, de una redirección o de `git add`: si no coinciden, el implementador no puede entregar.
+**El sello.** Cuando QA termina y sus pruebas fallan como deben, el hook anota en la carpeta de git un hash de cada fichero protegido: `tests/`, `schemas.py`, los ficheros de prueba, `conftest.py`, la configuración de las herramientas (`pyproject.toml` salvo `project.dependencies`), `scripts/gate.py`, `gate/` y los ficheros del protocolo en `.claude/`. Compara lo que hay en disco, así que `git add` o `.gitignore` no esconden un cambio. Las pruebas nuevas se sellan solas; cambiar algo que existía, tocar la configuración o añadir una prueba que use `global` o `setattr`, o que cambie `os.environ` o `sys.modules`, pide una persona y un motivo. La tabla de límites está en [DAEP.md](DAEP.md#what-can-still-get-past).
 
 **Después de una revisión.** El revisor puede pedirle a QA una prueba que falta. Para entonces el código ya existe, así que una buena prueba puede pasar a la primera. El hook lo acepta solo mientras siga abierta la misma tarea y esta ya tuviera su RED. La tarea siguiente necesita el suyo.
 
-**Si cambias tú una prueba sellada**, ejecuta `uv run python scripts/gate.py seal`. Es para personas: las instrucciones de los agentes lo prohíben.
+**Para aceptar un cambio**, ejecuta `uv run python scripts/gate.py seal "motivo"`. El motivo queda en `specs/test-changes.md`. Si lo lanza el agente principal, Claude Code te pregunta antes; a un subagente se le deniega.
 
 ## Una tarea, de principio a fin
 
@@ -278,7 +278,7 @@ coverage_min = 90       # tanto por ciento, para cada fichero cambiado
 | --- | --- |
 | the tests already pass | La prueba comprueba algo que ya existe. Prueba lo que falta. |
 | the tests do not even run | Es un error de import o de sintaxis, no un RED. Deja las firmas con `raise NotImplementedError`. |
-| sealed tests or contracts were changed | `git restore <fichero>`. Si la prueba está mal de verdad, vuelve a QA. Si la cambiaste tú, `gate.py seal`. |
+| sealed tests, contracts or configuration were changed | `git restore <fichero>`. Si la prueba está mal de verdad, vuelve a QA. Para aceptar el cambio, `gate.py seal "motivo"`. |
 | tests or contracts are not sealed | QA terminó sin un RED válido. Pide otra vez a QA. |
 | changed files without any test | Escribe la prueba. El gate busca las que importan el módulo o llevan su nombre. |
 | el turno acabó entre RED y GREEN | Es normal: las pruebas fallan a propósito. Sigue con el implementador. |

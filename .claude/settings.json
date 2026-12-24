@@ -24,6 +24,17 @@
             "statusMessage": "May this agent edit this file?"
           }
         ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/agent-gate.sh hook-shell",
+            "timeout": 60,
+            "statusMessage": "Is this sealing tests?"
+          }
+        ]
       }
     ],
     "PostToolUse": [

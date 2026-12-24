@@ -12,8 +12,8 @@ check:  ## after an edit: make check F=path/to/file.py
 gate:  ## before you call anything done
 	$(PY) scripts/gate.py gate
 
-seal:  ## you changed a sealed test on purpose; agents may not use it
-	$(PY) scripts/gate.py seal
+seal:  ## a person accepts a change: make seal R="why"
+	$(PY) scripts/gate.py seal "$(R)"
 
 baseline:  ## record the debt the project already has
 	$(PY) scripts/gate.py baseline --tests

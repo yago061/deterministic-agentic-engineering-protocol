@@ -36,6 +36,7 @@ DEV_TOOLS = (
     "pytest",
     "pytest-bdd",
     "pytest-cov",
+    "pytest-randomly",
     "ruff",
 )
 COPIED = (".claude/agents", ".claude/hooks", "scripts", "specs/_template", "docs/DAEP.md")
@@ -57,6 +58,9 @@ ONLY_IN_THE_TEMPLATE = (
     f"src/{EXAMPLE}",
     "specs/001-example-feature",
     "specs/002-coupons",
+    "specs/003-order-limits",
+    "specs/004-seal-coverage",
+    "specs/test-changes.md",
     "templates",
     "tests/features/coupons.feature",
     "tests/features/volume_discount.feature",

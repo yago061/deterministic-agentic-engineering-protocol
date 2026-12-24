@@ -94,7 +94,7 @@ Current roadmap phase: Phase 2 — Coupons.
 | **The task is too big** | *"Split T3 into tasks that fit in one session"* |
 | **The reviewer rejects the work** | Nothing to do: the blockers go back to the implementer or to QA. After three rounds it stops and asks you |
 | **The agent says a test is wrong** | Decide who is right by reading the spec. If the test is wrong, *"Send it back to QA"* |
-| **You edited a sealed test yourself** | `uv run python scripts/gate.py seal` |
+| **You edited a sealed test or a test setting** | `uv run python scripts/gate.py seal "why"` |
 | **You want to check by hand** | `uv run python scripts/gate.py gate` |
 
 ## The 7-phase lifecycle
@@ -146,7 +146,7 @@ Layers 1 and 2 lower the chance of a mistake. Layers 3 and 4 stop it when it hap
 | --- | --- |
 | Code before anyone agreed what to build | QA cannot create a test without an approved spec |
 | Tests written to match the code | QA cannot finish unless its tests fail |
-| The agent edits the test to make it pass | Tests and contracts are sealed in git's index; any change blocks |
+| The agent edits the test, a fixture or the pytest settings to make it pass | They are sealed; changing them needs a person and a written reason |
 | A type error or a broken import between layers | The edit hook and the gate |
 | An untested file hidden by a good average | Coverage is required of each changed file, not of the total |
 | "Done!" with failing tests | The agent cannot end its turn without hearing about it |
@@ -186,7 +186,7 @@ Start with [`specs/001-example-feature/spec.md`](specs/001-example-feature/spec.
 
 - **It does not prove the code is right.** It proves the code does what the tests ask. That is why a person approves the spec and mutation testing exists.
 - **The approval is a line in a file.** The subagents cannot write it with their edit tools, but there is no signature behind it. Read the diff.
-- **The implementer has a shell.** Changing a test through it breaks the seal, and so does moving the seal with `git add`. An agent set on cheating could still reseal with `gate.py seal` or commit. Its instructions forbid both, and the reviewer and your diff are the last line.
+- **The seal has limits.** A new test that uses `global` or `setattr`, or changes `os.environ` or `sys.modules`, needs your approval, and `pytest-randomly` shuffles the order to expose leftover state. What a new test does in subtler ways is for the `adversarial-reviewer` to read. A commit ends the seal, and CI does not check it. [Full table](docs/DAEP.md#what-can-still-get-past).
 - **A hook insists once, then warns you**, so a problem the agent cannot solve does not become an endless loop. A broken seal shows up again in the reviewer's gate and at the end of the turn. CI has the last word on everything but the seal, which only exists on your machine.
 - **It costs more tokens and time** than asking for the code directly. For a typo, skip it.
 

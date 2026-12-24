@@ -331,7 +331,13 @@ def _write(root: Path, path: str, text: str) -> None:
     (root / path).write_text(text, encoding="utf-8")
 
 
-RED = "def test_pay() -> None:\n    raise NotImplementedError\n"
+# Fails until the source has pay.py.
+RED = """from pathlib import Path
+
+
+def test_pay() -> None:
+    assert Path("src/shop/pay.py").is_file()
+"""
 
 
 def test_qa_needs_an_approved_spec_with_work_left(project: Path, stdin: Stdin) -> None:
@@ -383,7 +389,7 @@ def test_a_red_test_lets_qa_finish_and_seals_tests_and_contracts(
 def test_the_seal_catches_what_no_edit_hook_saw(project: Path) -> None:
     _write(project, "tests/unit/test_pay.py", RED)
     _write(project, "src/shop/schemas.py", "TOTAL = 1\n")
-    gate.seal()
+    assert gate.main(["seal"]) == 0
     _write(project, "src/shop/pay.py", "PAID = True\n")
     assert gate.broken_seal() == []
     _write(project, "tests/unit/test_pay.py", "")
@@ -403,7 +409,7 @@ def test_the_implementer_needs_the_seal_intact_and_the_gate_green(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     _write(project, "tests/unit/test_pay.py", RED)
-    gate.seal()
+    assert gate.main(["seal"]) == 0
 
     def code(result: list[str], payload: dict[str, object] | None = None) -> int:
         monkeypatch.setattr(gate, "gate", lambda since: result)
@@ -449,23 +455,28 @@ def test_letting_qa_go_without_red_does_not_seal_its_tests(
     assert "delete" not in message  # they are QA's work, not leftovers
 
 
-def test_a_test_reinforced_after_the_review_may_pass_at_once(sealed: Path, stdin: Stdin) -> None:
-    _write(sealed, "tests/unit/test_pay.py", GREEN)
+def test_a_test_added_after_the_review_may_pass_at_once(sealed: Path, stdin: Stdin) -> None:
+    _write(sealed, "src/shop/pay.py", "")
+    _write(sealed, "tests/unit/test_refund.py", GREEN)
     assert _stop(stdin, QA) == 0
     assert gate.broken_seal() == []
 
 
 @pytest.mark.parametrize("closed_by", ["ticking it", "a commit"])
 def test_the_next_task_needs_its_own_red(
-    sealed: Path, stdin: Stdin, commit: Commit, closed_by: str
+    sealed: Path,
+    stdin: Stdin,
+    commit: Commit,
+    capsys: pytest.CaptureFixture[str],
+    closed_by: str,
 ) -> None:
+    _write(sealed, "src/shop/pay.py", "")
     if closed_by == "a commit":
         commit(sealed)
     else:
         _write(sealed, "specs/001-pay/tasks.md", "- [x] **T1**\n- [ ] **T2**\n")
     _write(sealed, "tests/unit/test_refund.py", GREEN)
-    _write(sealed, "tests/unit/test_pay.py", GREEN)
-    assert _stop(stdin, QA) == 2
+    assert _stop(stdin, QA) == 2 and "already pass" in capsys.readouterr().err
 
 
 def test_git_add_does_not_move_the_seal(
@@ -491,7 +502,7 @@ def test_a_broken_seal_reaches_the_reviewer_and_the_end_of_the_turn(
 
 def test_a_person_can_seal_their_own_change(sealed: Path, stdin: Stdin) -> None:
     _write(sealed, "tests/unit/test_pay.py", GREEN)
-    assert gate.main(["seal"]) == 0
+    assert gate.main(["seal", "the spec says otherwise"]) == 0
     assert _stop(stdin, IMPLEMENTER) == 0
 
 

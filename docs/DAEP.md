@@ -163,15 +163,19 @@ The `.sh` files are a few lines long. The logic is in Python so that it can be t
 | Layers | import-linter | all the source |
 | Behaviour | pytest | tests related to what changed; CI runs them all |
 | Coverage | diff-cover | the changed lines of **each** file, 90% |
-| Tests are honest | the seal | tests and contracts |
+| Tests are honest | the seal | tests, contracts and the settings that run them |
 
 **Coverage per file.** An average lies: a new module with no tests at all can hide inside a 94% total.
 
-**The seal.** When QA finishes and its tests fail as they should, the hook stages tests and contracts and records those index entries in the git folder. That is the agreed version until the next commit. When the implementer finishes, the gate compares files, index and record. It does not matter whether the change came from the edit tool, `sed`, a redirection or `git add`: if they differ, the implementer cannot hand over.
+**The seal.** When QA finishes and its tests fail as they should, the hook records a hash of every protected file in the git folder. That is the agreed version until the next commit. It compares what is on disk, so `git add`, `.gitignore` or `assume-unchanged` do not hide a change.
+
+Protected: everything under `tests/`, `schemas.py`, test files anywhere, `conftest.py`, the pytest, ruff, mypy, coverage and import-linter settings (`pyproject.toml` except `project.dependencies`), `scripts/gate.py`, `gate/` and the protocol's files in `.claude/`. No subagent may edit the configuration.
+
+**What needs a person.** New tests are sealed on their own. Changing or deleting something that existed, changing any setting, or adding a test that uses `global`, `setattr`, or changes `os.environ` or `sys.modules`, needs a person and a reason.
 
 **After a review.** The reviewer may ask QA for a missing test. By then the code exists, so a good test can pass at once. The hook accepts that only while the same task is open and already had its RED. The next task needs a RED of its own.
 
-**When you change a sealed test yourself**, run `uv run python scripts/gate.py seal`. It is for people: the agents' instructions forbid it.
+**To accept a change**, run `uv run python scripts/gate.py seal "why"`. The reason and the files are written to `specs/test-changes.md`, so they show up in your diff. When the main agent runs it, Claude Code asks you first; a subagent is refused.
 
 ## One task, start to finish
 
@@ -268,7 +272,7 @@ source_roots = ["src"]  # folders that contain your packages; "." if there is no
 coverage_min = 90       # percent, for each changed file
 ```
 
-- **Contracts** are the files called `schemas.py`, and anything under `tests/` counts as a test. Those are the files the seal protects.
+- **Contracts** are the files called `schemas.py`, and anything under `tests/` counts as a test.
 - **Models.** Each agent has a `model:` line. We use the strongest for QA and review, where a mistake costs most, and a faster one to implement, where the tests correct it.
 - **Roadmap.** Headings can be `Phase`, `Day`, `Week`, `Milestone` or `Sprint`, with a number. Spanish works too.
 
@@ -278,7 +282,7 @@ coverage_min = 90       # percent, for each changed file
 | --- | --- |
 | the tests already pass | The test checks something that exists. Test what is missing. |
 | the tests do not even run | It is an import or syntax error, not a RED. Leave the signatures with `raise NotImplementedError`. |
-| sealed tests or contracts were changed | `git restore <file>`. If the test really is wrong, that goes back to QA. If you changed it yourself, `gate.py seal`. |
+| sealed tests, contracts or configuration were changed | `git restore <file>`. If the test really is wrong, that goes back to QA. To accept the change, `gate.py seal "why"`. |
 | tests or contracts are not sealed | QA ended without a valid RED. Ask for QA again. |
 | changed files without any test | Write the test. The gate looks for tests that import the module or are named after it. |
 | the turn ended between RED and GREEN | Expected: the tests fail on purpose. Continue with the implementer. |
@@ -288,10 +292,24 @@ coverage_min = 90       # percent, for each changed file
 
 - **Green does not mean correct.** It means the code does what the tests ask. A wrong spec gives you wrong code, well tested.
 - **The approval is text.** The subagents cannot edit `spec.md` with their edit tools, but nothing signs that line. Review it in the diff.
-- **The shell is not intercepted.** The seal catches what the implementer changes through it, `git add` included. It does not stop an agent that reseals with `gate.py seal` or commits; its instructions forbid both. The reviewer also has a shell to run the checks.
+- **The limits of the seal** are in the table below.
 - **The final gate insists once.** Then it warns you, so that a problem the agent cannot solve does not become an endless loop.
 - **Related tests are the direct ones**: those that import the module or carry its name. CI runs the full suite.
 - **It costs more.** Three agents and several test runs per task. Use it for changes of behaviour, not for typos.
+
+### What can still get past
+
+| Way around | What covers it | Still open |
+| --- | --- | --- |
+| A new test leaves state behind for the others | It needs a person if it uses `global` or `setattr`, or changes `os.environ` or `sys.modules`. `pytest-randomly` runs tests in a random order, which tends to expose the rest | Anything indirect or dynamic. The `adversarial-reviewer` reads the body of new tests |
+| A fake module in `step_defs/` that also defines one real step | The reviewer | Sealed on its own |
+| A commit ends the seal | The agents' instructions, and your review of the commit | Nothing blocks an agent that commits |
+| A script that calls `gate.py seal` out of sight | The hook only reads the command line | Not blocked |
+| Source code that behaves differently under pytest | The reviewer and the diff | Not detected |
+| A dependency that ships a pytest plugin | Your review of `project.dependencies` | Not protected |
+| CI does not check the seal or the reasons | `specs/test-changes.md` is in the diff | Local only |
+| A hook insists once, then lets go | It warns you, and the gate runs again at the end of the turn | By design |
+| `bypassPermissions` or an `allow` rule | Not tested | The question may not appear |
 
 ## Other stacks
 

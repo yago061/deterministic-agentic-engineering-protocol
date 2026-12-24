@@ -94,7 +94,7 @@ Current roadmap phase: Phase 2 — Coupons.
 | **La tarea es demasiado grande** | *«Parte T3 en tareas que quepan en una sesión»* |
 | **El revisor rechaza el trabajo** | Nada: los bloqueos vuelven al implementador o a QA. Tras tres vueltas, se para y te pregunta |
 | **El agente dice que una prueba está mal** | Decide quién tiene razón leyendo el spec. Si está mal la prueba, *«Devuélvela a QA»* |
-| **Has editado tú una prueba sellada** | `uv run python scripts/gate.py seal` |
+| **Has editado una prueba sellada o la configuración de pruebas** | `uv run python scripts/gate.py seal "motivo"` |
 | **Quieres comprobarlo a mano** | `uv run python scripts/gate.py gate` |
 
 ## El ciclo de 7 fases
@@ -146,7 +146,7 @@ Las capas 1 y 2 hacen menos probable el error. Las capas 3 y 4 lo paran cuando o
 | --- | --- |
 | Código antes de acordar qué se construye | QA no puede crear una prueba sin un spec aprobado |
 | Pruebas escritas para que encajen con el código | QA no puede terminar si sus pruebas no fallan |
-| El agente cambia la prueba para que pase | Pruebas y contratos se sellan en el índice de git; cualquier cambio bloquea |
+| El agente cambia la prueba, una fixture o la configuración de pytest para que pase | Están selladas; cambiarlas pide una persona y un motivo escrito |
 | Un error de tipos o un import prohibido entre capas | El hook de edición y el gate |
 | Un fichero sin pruebas escondido tras una buena media | La cobertura se exige a cada fichero cambiado, no al total |
 | «¡Hecho!» con pruebas en rojo | El agente no puede cerrar el turno sin enterarse |
@@ -186,7 +186,7 @@ Empieza por [`specs/001-example-feature/spec.md`](specs/001-example-feature/spec
 
 - **No demuestra que el código sea correcto.** Demuestra que hace lo que piden las pruebas. Por eso una persona aprueba el spec y existen las pruebas de mutación.
 - **La aprobación es una línea en un fichero.** Los subagentes no pueden escribirla con sus herramientas de edición, pero no hay una firma detrás. Lee el diff.
-- **El implementador tiene una terminal.** Si cambia una prueba desde ella, rompe el sello, y también si intenta moverlo con `git add`. Un agente empeñado en hacer trampa aún podría volver a sellar con `gate.py seal` o hacer un commit. Sus instrucciones lo prohíben, y el revisor y tu diff son la última barrera.
+- **El sello tiene límites.** Una prueba nueva que use `global` o `setattr`, o que cambie `os.environ` o `sys.modules`, pide tu aprobación, y `pytest-randomly` baraja el orden para sacar a la luz el estado que quede. Lo que una prueba nueva haga de forma más sutil lo revisa el `adversarial-reviewer`. Un commit termina el sello y la CI no lo comprueba. [Tabla completa](docs/DAEP.md#what-can-still-get-past).
 - **Un hook insiste una vez y después te avisa**, para que un problema que el agente no sabe resolver no acabe en un bucle. Un sello roto vuelve a salir en el gate del revisor y al final del turno. La CI tiene la última palabra en todo menos en el sello, que solo existe en tu máquina.
 - **Cuesta más tokens y tiempo** que pedir el código directamente. Para una errata, no lo uses.
 

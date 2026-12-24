@@ -15,6 +15,7 @@ dev = [
     "pytest",
     "pytest-bdd",
     "pytest-cov",
+    "pytest-randomly>=5.1.0",
     "ruff",
 ]
 
