@@ -3,13 +3,15 @@
     python scripts/gate.py check <file>       # after an edit: ruff, mypy and that file's tests
     python scripts/gate.py gate               # before you call it done: everything since main
     python scripts/gate.py baseline [--tests] # record the debt the project already has
+    python scripts/gate.py history <base>     # CI: no existing test changed without a reason
     python scripts/gate.py seal ["<reason>"]  # a person accepts a change to existing tests
 
 Hooks (they read Claude Code's JSON from stdin; exit code 2 blocks):
 
     hook-edit              after every edit: fix, format and check the file
     hook-shell             before a shell command: `gate.py seal` asks the person, and a subagent
-                           may not run it
+                           may not run it. A commit asks when something needs a person, and a
+                           subagent may not move HEAD
     hook-stop              when the turn ends: the gate, on uncommitted work
     hook-agent-edit        before a subagent edits: QA needs an approved spec; the implementer
                            may not touch tests, contracts or the spec
@@ -21,6 +23,8 @@ them, kept in the git folder.
 Until the next commit, any difference between the files on disk and that record is tampering,
 whatever git says about them. What is only added is sealed with no questions; changing or
 deleting something that was committed or sealed needs a reason, written in `specs/test-changes.md`.
+
+A hook that crashes, or is about to run out of time, blocks and says why.
 
 Only NEW problems block: known mypy errors and failing tests live in `gate/`. "A file's tests"
 are the ones that import it or are named after it; CI runs the full suite.
@@ -42,6 +46,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import tokenize
 import tomllib
 from collections import Counter
@@ -72,6 +77,35 @@ CONFIG_PATHS = ("pyproject.toml", "scripts/gate.py", "gate/", ".claude/settings.
     ".claude/agents/",
 )
 SHARED_STATE = {"os.environ", "sys.modules"}
+# Git commands that move HEAD, and so end the seal.
+MOVERS = {"am", "commit", "commit-tree", "merge", "rebase", "cherry-pick", "revert", "pull"} | {
+    "reset",
+    "checkout",
+    "switch",
+    "update-ref",
+}
+# Words that may stand before the program that runs.
+PREFIXES = {"if", "then", "else", "elif", "do", "while", "until", "!", "{", "&", "."} | {
+    "env",
+    "command",
+    "sudo",
+    "time",
+    "timeout",
+    "nohup",
+    "exec",
+    "nice",
+    "xargs",
+}
+SHELLS = {"bash", "sh", "zsh", "pwsh", "powershell", "cmd"}
+NEEDS_COMMIT = ("gate", "seal", "history", "hook-stop", "hook-agent-stop")
+# How each hook appears in `settings.json`, which says how long it may take.
+HOOK_COMMANDS = {
+    "hook-agent-edit": "agent-gate.sh hook-agent-edit",
+    "hook-shell": "agent-gate.sh hook-shell",
+    "hook-agent-stop": "agent-gate.sh hook-agent-stop",
+    "hook-edit": "post-edit-check.sh",
+    "hook-stop": "stop-quality-gate.sh",
+}
 CODE_SUFFIXES = {".py", ".pyw", ".pyc", ".pyo", ".pyd", ".so"}
 SCENARIO = r"^[ \t]*(?:Scenario(?: Outline| Template)?|Example):[ \t]*(.*?)[ \t]*$"
 STEPS = {"given", "when", "then", "step"}
@@ -560,7 +594,12 @@ def stop_exit_code(*, failed: bool, already_blocked: bool) -> int:
 # ── Tools ────────────────────────────────────────────────────────────────────
 
 
+_step = "starting"  # what a hook was doing, if it runs out of time
+
+
 def _run(*args: str, timeout: int = 900) -> tuple[int, str]:
+    global _step
+    _step = " ".join(args)[:200]
     done = subprocess.run(
         [sys.executable, *args],
         cwd=ROOT,
@@ -588,6 +627,8 @@ def _git(*args: str) -> list[str]:
 
 
 def _has_commits() -> bool:
+    """False in a new repository. Any other failure of git is an error, not an empty history."""
+    _git("rev-parse", "--git-dir")
     try:
         _git("rev-parse", "--verify", "-q", "HEAD")
     except subprocess.CalledProcessError:
@@ -803,10 +844,10 @@ def _digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _committed() -> dict[str, bytes]:
-    """The protected files of the last commit."""
+def _committed(ref: str = "HEAD") -> dict[str, bytes]:
+    """The protected files of a commit, the last one by default."""
     blobs: dict[str, bytes] = {}
-    for entry in _git_bytes("ls-tree", "-r", "-z", "HEAD").split(b"\0"):
+    for entry in _git_bytes("ls-tree", "-r", "-z", ref).split(b"\0"):
         info, _, name = entry.partition(b"\t")
         path = _text(name)
         if path and info.split()[1] == b"blob" and _is_protected(path):
@@ -1011,6 +1052,62 @@ def seal(reason: str = "") -> list[str]:
     return []
 
 
+def _resolve(ref: str) -> str | None:
+    try:
+        return _git("rev-parse", "--verify", "-q", f"{ref}^{{commit}}")[0]
+    except subprocess.CalledProcessError:
+        return None
+
+
+def _at(ref: str, path: str) -> str:
+    """A file as it was committed; empty if it was not there."""
+    try:
+        return _text(_normalised(_git_bytes("show", f"{ref}:{path}")))
+    except subprocess.CalledProcessError:
+        return ""
+
+
+def _entries(text: str) -> Counter[str]:
+    """The blocks of the list of changes, one per `## date` heading."""
+    blocks = re.split(r"(?m)^(?=## \d{4}-\d{2}-\d{2}[ \t]*$)", text)
+    return Counter(block.strip() for block in blocks if block.startswith("## "))
+
+
+def _recorded(entry: str) -> list[str]:
+    """The files an entry names, if it also gives a reason."""
+    lines = [line.strip() for line in entry.splitlines()[1:] if line.strip()]
+    files = [match[1] for line in lines if (match := re.fullmatch(r"- `(.+)`", line))]
+    return files if len(lines) > len(files) else []
+
+
+def history_problems(base: str) -> list[str]:
+    """What changed between `base` and HEAD that needed a person and has no written reason."""
+    start = _resolve(base)
+    if start is None:  # the first push of a branch, or a clone without the base
+        fork = _base()
+        start = _resolve(fork) if fork != "HEAD" else None
+        if start is None or start == _resolve("HEAD"):
+            return [f"cannot tell what {base} was. Clone the whole history (`fetch-depth: 0`)."]
+    if not _at(start, "scripts/gate.py"):
+        return []  # this range installs the protocol
+    before, after = _committed(start), _committed()
+    sealed = _snapshot(before)
+    now = {path: _fingerprint(path, data) for path, data in after.items()}
+    paths = sealed["files"].keys() | now.keys()
+    changed = sorted(path for path in paths if sealed["files"].get(path) != now.get(path))
+    old, new = _entries(_at(start, CHANGES)), _entries(_at("HEAD", CHANGES))
+    later = iter(_at("HEAD", CHANGES).splitlines())
+    kept = all(line in later for line in _at(start, CHANGES).splitlines() if line.strip())
+    problems = [] if kept else [f"{CHANGES}: earlier lines were removed or edited."]
+    written = {path for entry in new - old for path in _recorded(entry)}
+    problems += [
+        f'{path}: changed with no new entry. `gate.py seal "<reason>"` writes it.'
+        for path in _needs_person(sealed, after, changed)
+        if path not in written
+    ]
+    return problems
+
+
 def seal_problems() -> list[str]:
     touched = broken_seal() if _seal_record() else []
     if not touched:
@@ -1078,19 +1175,179 @@ def _finish(problems: list[str], payload: dict[str, Any]) -> int:
     return code
 
 
+def _alias(name: str, inline: dict[str, str]) -> str:
+    if name in inline:
+        return inline[name]
+    try:
+        value = _git("config", "--get", f"alias.{name}")
+    except subprocess.CalledProcessError:
+        return ""
+    return value[0] if value else ""
+
+
+def _known_path(path: str) -> bool:
+    """A file or folder of the project, deleted ones included."""
+    return (ROOT / path).exists() or bool(_git("ls-files", "--", path))
+
+
+def _moves_head(subcommand: str, args: list[str]) -> bool:
+    if subcommand not in MOVERS:
+        return False
+    if subcommand not in ("checkout", "reset"):
+        return True
+    if "--" in args:  # what follows are paths; with none, the dashes change nothing
+        if args[args.index("--") + 1 :]:
+            return False
+        args = args[: args.index("--")]
+    if {"-b", "-B", "--orphan", "--detach"} & set(args):
+        return True
+    targets = [arg for arg in args if not arg.startswith("-")]
+    if targets[:1] == ["HEAD"]:  # `reset HEAD file` and `checkout HEAD file` restore
+        targets = targets[1:]
+    return bool(targets) and not all(_known_path(target) for target in targets)
+
+
+def _segments(command: str) -> list[list[str]] | None:
+    """The words of each simple command; None if a quote is never closed."""
+    segments: list[list[str]] = [[]]
+    word: str | None = None
+    quote = ""
+    position = 0
+
+    def end_word() -> None:
+        nonlocal word
+        if word is not None:
+            segments[-1].append(word)
+        word = None
+
+    while position < len(command):
+        char = command[position]
+        position += 1
+        if quote:
+            if char == quote:
+                quote = ""
+            elif char == "\\" and quote == '"' and command[position : position + 1] in ('"', "\\"):
+                word = f"{word or ''}{command[position]}"
+                position += 1
+            else:
+                word = f"{word or ''}{char}"
+        elif char in "\"'":
+            quote, word = char, word or ""
+        elif char == "\\" and command[position : position + 1] in ("'", '"', " ", ";"):
+            word = f"{word or ''}{command[position]}"
+            position += 1
+        elif char == "#" and word is None:
+            position = command.find("\n", position)
+            position = len(command) if position < 0 else position
+        elif char in ";&|()<>`\n" or (char in "{}" and word is None):
+            end_word()
+            segments.append([])
+        elif char.isspace():
+            end_word()
+        else:
+            word = f"{word or ''}{'/' if char == chr(92) else char}"
+    end_word()
+    return None if quote else segments
+
+
+def _without_text(command: str) -> str:
+    """Joins continued lines and drops text that is only data: here-documents and here-strings."""
+    command = re.sub(r"[\\`]\r?\n", " ", command.replace("\r\n", "\n"))
+    command = re.sub(r"@(['\"])\n.*?\n\1@", "''", command, flags=re.DOTALL)
+
+    def drop(match: re.Match[str]) -> str:
+        first = match[1]
+        fed_to_a_shell = re.search(r"\b(bash|sh|zsh|pwsh|powershell)\b", first)
+        return match[0] if fed_to_a_shell else first
+
+    heredoc = r"(?m)^([^\n]*<<-?[ \t]*['\"]?(\w+)['\"]?[^\n]*)\n(?:.*\n)*?[ \t]*\2[ \t]*$"
+    return re.sub(heredoc, drop, command)
+
+
+def git_moves(command: str, depth: int = 0) -> list[str]:
+    """The git subcommands in a shell command that would move HEAD."""
+    if depth > 3:
+        return []
+    command = _without_text(command)
+    segments = _segments(command)
+    if segments is None:  # unbalanced quotes: read it as plain text
+        names = "|".join(sorted(MOVERS, key=len, reverse=True))
+        return re.findall(rf"\bgit\b[^;&|\n]*?\s({names})(?![-\w])", command)
+    found: list[str] = []
+    # Inside double quotes the shell still runs `$(...)` and backticks.
+    for quoted in re.findall(r'"(?:\\.|[^"\\])*"', command):
+        for inner in re.findall(r"(?<!\\)(?:\$\(([^()]*)\)|`([^`]*)`)", quoted):
+            found += git_moves("".join(inner), depth + 1)
+    for words in segments:
+        found += _moves_of(words, depth)
+    return found
+
+
+def _moves_of(words: list[str], depth: int) -> list[str]:
+    def program(word: str) -> str:
+        return word.replace("\\", "/").rpartition("/")[2].lower().removesuffix(".exe")
+
+    while words and "=" in words[0]:
+        words = words[1:]
+    if words and program(words[0]) in PREFIXES:
+        runs = ({"git", "eval"} | SHELLS).__contains__
+        words = words[next((i for i, w in enumerate(words) if runs(program(w))), len(words)) :]
+    if not words:
+        return []
+    name, rest = program(words[0]), words[1:]
+    if name == "eval":
+        return git_moves(" ".join(rest), depth + 1)
+    if name in SHELLS:
+        for index, flag in enumerate(rest):
+            if re.fullmatch(r"(?i)-[a-z]*c|-command|/c", flag):
+                return git_moves(" ".join(rest[index + 1 :]), depth + 1)
+        return []
+    if name != "git":
+        return []
+    inline: dict[str, str] = {}
+    while rest and rest[0].startswith("-"):  # global options, some with a value
+        takes = rest[0] in ("-C", "-c", "--git-dir", "--work-tree", "--namespace")
+        if rest[0] == "-c" and len(rest) > 1 and rest[1].startswith("alias."):
+            key, _, value = rest[1].removeprefix("alias.").partition("=")
+            inline[key] = value
+        rest = rest[2 if takes else 1 :]
+    if not rest:
+        return []
+    subcommand, args = rest[0], rest[1:]
+    if alias := _alias(subcommand, inline):
+        if alias.startswith("!"):
+            return git_moves(alias[1:], depth + 1)
+        subcommand, args = alias.split()[0], alias.split()[1:] + args
+    return [subcommand] if _moves_head(subcommand, args) else []
+
+
+def _pending() -> list[str]:
+    """What a person would have to accept now."""
+    try:
+        return _needs_person(*_compare(_seal_record()))
+    except SealError:
+        return ["the seal record, which cannot be read"]
+
+
 def _hook_shell(payload: dict[str, Any]) -> int:
-    """`gate.py seal` is a person's decision: ask them, and never let a subagent take it."""
+    """Sealing is a person's decision, and a commit ends the seal."""
     command = str(payload.get("tool_input", {}).get("command", ""))
-    if not re.search(r"gate\.py[\"']?\s+seal\b|\bmake\s+seal\b", command):
+    sealing = bool(re.search(r"gate\.py[\"']?\s+seal\b|\bmake\s+seal\b", command))
+    moves = git_moves(command)
+    if not sealing and not moves:
         return 0
     if payload.get("agent_id"):
-        _report(["only a person seals a change to existing tests. Stop and report it."])
+        what = "seals a change to existing tests" if sealing else "commits or moves HEAD"
+        _report([f"a subagent never {what}. Stop and report it."])
         return 2
-    try:
-        files = _needs_person(*_compare(_seal_record()))
-    except SealError:
-        files = ["the seal record, which cannot be read"]
-    reason = f"Accept these changes to tests or configuration?\n{command}\n" + "\n".join(files)
+    if sealing:
+        question = "Accept these changes to tests or configuration?"
+        files = _pending()
+    elif "commit" in moves and _has_commits() and (files := _pending()):
+        question = "Commit these changes to tests or configuration that nobody has accepted?"
+    else:
+        return 0
+    reason = f"{question}\n{command}\n" + "\n".join(files)
     answer = {
         "hookEventName": "PreToolUse",
         "permissionDecision": "ask",
@@ -1134,6 +1391,59 @@ def _hook(command: str, payload: dict[str, Any]) -> int:
     return 1
 
 
+def _no_commits() -> int:
+    print("GATE: make your first commit, so there is something to compare.", file=sys.stderr)
+    return 1
+
+
+def _budget(command: str) -> float:
+    """Seconds a hook gives itself: most of what `settings.json` allows it."""
+    allowed = 600.0  # what Claude Code allows when nothing is said
+    try:
+        settings = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
+        for entries in settings["hooks"].values():
+            for entry in entries:
+                for hook in entry["hooks"]:
+                    if HOOK_COMMANDS.get(command, command) in hook.get("command", ""):
+                        allowed = float(hook.get("timeout", allowed))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass
+    return allowed * 0.9
+
+
+def _give_up(command: str, payload: dict[str, Any]) -> None:
+    """Claude Code lets the action through when a hook times out, so stop before it does."""
+    message = f"{command} ran out of time while running: {_step}"
+    code = _finish([message], payload)
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(code)
+
+
+def _guarded(command: str) -> int:
+    """A hook that fails must block: any other exit code lets the action through."""
+    payload: dict[str, Any] = {}
+    watchdog = None
+    try:
+        received = json.load(sys.stdin)
+        if not isinstance(received, dict):
+            raise ValueError("the hook input is not an object")
+        payload = received
+        watchdog = threading.Timer(_budget(command), _give_up, (command, payload))
+        watchdog.daemon = True
+        watchdog.start()
+        if command in NEEDS_COMMIT and not _has_commits():
+            return _no_commits()
+        return _hook(command, payload)
+    except SealError as error:
+        return _finish([str(error)], payload)
+    except Exception as error:
+        return _finish([f"{command} failed: {type(error).__name__}: {error}"], payload)
+    finally:
+        if watchdog:
+            watchdog.cancel()
+
+
 def _command(argv: list[str]) -> int:
     """What a person, or CI, runs."""
     command = argv[0] if argv else "gate"
@@ -1151,6 +1461,12 @@ def _command(argv: list[str]) -> int:
             return 1
         print("Sealed: tests and contracts as they are now.")
         return 0
+    if command == "history" and len(argv) == 2:
+        if problems := history_problems(argv[1]):
+            _report(problems)
+            return 1
+        print("HISTORY: clean")
+        return 0
     if command == "check" and len(argv) == 2:
         problems = check(_posix(argv[1]))
     elif command == "gate":
@@ -1167,15 +1483,13 @@ def _command(argv: list[str]) -> int:
 
 def main(argv: list[str]) -> int:
     command = argv[0] if argv else "gate"
-    if command in ("gate", "seal", "hook-stop", "hook-agent-stop") and not _has_commits():
-        print("GATE: make your first commit, so there is something to compare.", file=sys.stderr)
-        return 1
-    payload: dict[str, Any] = json.load(sys.stdin) if command.startswith("hook-") else {}
+    if command.startswith("hook-"):
+        return _guarded(command)
+    if command in NEEDS_COMMIT and not _has_commits():
+        return _no_commits()
     try:
-        return _hook(command, payload) if command.startswith("hook-") else _command(argv)
+        return _command(argv)
     except SealError as error:
-        if command.startswith("hook-"):
-            return _finish([str(error)], payload)
         _report([str(error)])
         return 1
 

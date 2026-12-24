@@ -12,7 +12,7 @@ AI coding workflows tend to break down as a codebase grows. Agents lose context,
 
 The LLM remains probabilistic. The checks around it are deterministic: the same code gets the same verdict. **A task is done when a person has approved the spec, the tests have failed first, and types, architecture boundaries, tests and coverage pass the gate, not when the agent says so.** What this does not cover is in [Limits](#limits).
 
-> **New in 1.1:** the seal now covers `conftest.py` and test settings, changing an existing test needs your approval, and the installer updates existing projects. [Changelog](CHANGELOG.md)
+> **New in 1.2:** a subagent cannot commit, CI fails when an existing test changes without a written reason, and a hook that crashes or times out blocks. [Changelog](CHANGELOG.md)
 
 ### What this repository gives you
 
@@ -190,7 +190,7 @@ Start with [`specs/001-example-feature/spec.md`](specs/001-example-feature/spec.
 
 - **It does not prove the code is right.** It proves the code does what the tests ask. That is why a person approves the spec and mutation testing exists.
 - **The approval is a line in a file.** The subagents cannot write it with their edit tools, but there is no signature behind it. Read the diff.
-- **The seal has limits.** A new test that uses `global` or `setattr`, or changes `os.environ` or `sys.modules`, needs your approval, and `pytest-randomly` shuffles the order to expose leftover state. What a new test does in subtler ways is for the `adversarial-reviewer` to read. A commit ends the seal, and CI does not check it. [Full table](docs/DAEP.md#what-can-still-get-past).
+- **The seal has limits.** A new test that uses `global` or `setattr`, or changes `os.environ` or `sys.modules`, needs your approval, and `pytest-randomly` shuffles the order to expose leftover state. What a new test does in subtler ways is for the `adversarial-reviewer` to read. A commit inside a script is only caught by `gate.py history` in CI. [Full table](docs/DAEP.md#what-can-still-get-past).
 - **A hook insists once, then warns you**, so a problem the agent cannot solve does not become an endless loop. A broken seal shows up again in the reviewer's gate and at the end of the turn. CI has the last word on everything but the seal, which only exists on your machine.
 - **It costs more tokens and time** than asking for the code directly. For a typo, skip it.
 

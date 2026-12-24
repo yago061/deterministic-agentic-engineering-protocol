@@ -11,6 +11,8 @@ then on the file belongs to whoever does the work and is never overwritten.
 
 import json
 import re
+import shutil
+import subprocess
 import sys
 import unicodedata
 from dataclasses import dataclass
@@ -18,6 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_PROGRESS_CHARS = 1500
+BLOCKS_ON_FAILURE = (2, 1, 295)  # the first Claude Code with `onFailure: "block"`
 
 UNITS = "phase|day|week|milestone|sprint|fase|día|dia|semana|hito"
 _PHASE = re.compile(rf"^###\s+(.*?\b(?:{UNITS})\s+(\d+)\b.*)$", re.IGNORECASE)
@@ -182,13 +185,43 @@ def session_context(root: Path) -> str:
     return "\n".join(lines)
 
 
+def old_claude_code(version: str) -> str:
+    """A warning when this Claude Code ignores `onFailure`; empty otherwise."""
+    match = re.match(r"(\d+)\.(\d+)\.(\d+)", version)
+    if not match or tuple(map(int, match.groups())) >= BLOCKS_ON_FAILURE:
+        return ""
+    needed = ".".join(map(str, BLOCKS_ON_FAILURE))
+    return (
+        f"DAEP: Claude Code {match[0]} lets an action through when a hook fails to start or "
+        f"times out. Update to {needed} or later."
+    )
+
+
+def _claude_version() -> str:
+    program = shutil.which("claude")
+    if not program:
+        return ""
+    try:
+        done = subprocess.run(
+            [program, "--version"], capture_output=True, text=True, timeout=10, check=False
+        )
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return done.stdout.strip()
+
+
 def main(argv: list[str]) -> int:
     command = argv[0] if argv else "next"
     if command == "hook-session":
         context = session_context(ROOT)
+        answer: dict[str, object] = {}
         if context:
             output = {"hookEventName": "SessionStart", "additionalContext": context}
-            print(json.dumps({"hookSpecificOutput": output}))
+            answer["hookSpecificOutput"] = output
+        if warning := old_claude_code(_claude_version()):
+            answer["systemMessage"] = warning
+        if answer:
+            print(json.dumps(answer))
         return 0
     if command == "next":
         print(session_context(ROOT) or "The roadmap has no open phases.")

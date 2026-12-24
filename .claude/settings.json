@@ -21,7 +21,8 @@
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/agent-gate.sh hook-agent-edit",
             "timeout": 60,
-            "statusMessage": "May this agent edit this file?"
+            "statusMessage": "May this agent edit this file?",
+            "onFailure": "block"
           }
         ]
       },
@@ -32,7 +33,8 @@
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/agent-gate.sh hook-shell",
             "timeout": 60,
-            "statusMessage": "Is this sealing tests?"
+            "statusMessage": "Is this sealing tests?",
+            "onFailure": "block"
           }
         ]
       }

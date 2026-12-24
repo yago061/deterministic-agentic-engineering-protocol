@@ -130,7 +130,23 @@ def _merge_settings(source: Path, target: Path) -> None:
     hooks = settings.setdefault("hooks", {})
     for event, entries in json.loads(_read(source))["hooks"].items():
         present = hooks.setdefault(event, [])
-        present.extend(entry for entry in entries if entry not in present)
+        for entry in entries:
+            for hook in entry["hooks"]:
+                # Our hook, maybe from an older version or under a matcher the person changed.
+                same = [
+                    (old["hooks"], position)
+                    for old in present
+                    for position, other in enumerate(old["hooks"])
+                    if other.get("command") == hook["command"]
+                ]
+                if not same:
+                    present.append({**entry, "hooks": [hook]})
+                    continue
+                first, position = same[0]
+                first[position] = hook
+                for extra, at in reversed(same[1:]):
+                    del extra[at]
+        present[:] = [old for old in present if old["hooks"]]
     _write(target, json.dumps(settings, indent=2, ensure_ascii=False) + "\n")
 
 

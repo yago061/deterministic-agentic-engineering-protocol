@@ -20,3 +20,10 @@ DAEP v1.1: the seal covers test settings, and the dialog, pytest-randomly and th
 - `.claude/settings.json`
 - `pyproject.toml`
 - `scripts/gate.py`
+
+## 2026-12-24
+
+DAEP 1.2: agent commits are held, CI checks the history, and hooks fail closed
+
+- `.claude/settings.json`
+- `scripts/gate.py`

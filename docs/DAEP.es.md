@@ -171,7 +171,7 @@ Los `.sh` tienen unas pocas líneas. La lógica está en Python para poder proba
 
 **Después de una revisión.** El revisor puede pedirle a QA una prueba que falta. Para entonces el código ya existe, así que una buena prueba puede pasar a la primera. El hook lo acepta solo mientras siga abierta la misma tarea y esta ya tuviera su RED. La tarea siguiente necesita el suyo.
 
-**Para aceptar un cambio**, ejecuta `uv run python scripts/gate.py seal "motivo"`. El motivo queda en `specs/test-changes.md`. Si lo lanza el agente principal, Claude Code te pregunta antes; a un subagente se le deniega.
+**Para aceptar un cambio**, ejecuta `uv run python scripts/gate.py seal "motivo"`. El motivo queda en `specs/test-changes.md`. Si lo lanza el agente principal, Claude Code te pregunta antes; a un subagente se le deniega. Un subagente tampoco puede hacer commit ni mover `HEAD`, el commit del agente principal te pregunta si hay algo sin aceptar, y la CI lo comprueba con `gate.py history <base>` ([paso a copiar](DAEP.md#checking-the-history-in-ci)). Un hook que falla o se queda sin tiempo bloquea.
 
 ## Una tarea, de principio a fin
 

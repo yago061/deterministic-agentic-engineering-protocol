@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2 · 2026-12-24
+
+- A subagent cannot commit or move `HEAD`; a commit with unaccepted test changes asks you.
+- `gate.py history <base>` for CI: no existing test or setting changes without a written reason.
+- A gate hook that crashes or runs out of time blocks. `PreToolUse` hooks use `onFailure: "block"` (Claude Code 2.1.295+).
+- Updating no longer duplicates hook entries in `.claude/settings.json`.
+
 ## 1.1 · 2026-12-24
 
 Thanks to the first reader who tried to break it.

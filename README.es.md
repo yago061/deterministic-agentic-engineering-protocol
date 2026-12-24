@@ -12,7 +12,7 @@ Programar con agentes de IA suele torcerse cuando el código crece. Los agentes 
 
 El modelo sigue siendo probabilístico. Las comprobaciones que lo rodean son deterministas: el mismo código recibe el mismo veredicto. **Una tarea está terminada cuando una persona ha aprobado el spec, las pruebas han fallado primero, y los tipos, los límites de la arquitectura, las pruebas y la cobertura pasan el gate, no cuando lo dice el agente.** Lo que esto no cubre está en [Límites](#límites).
 
-> **Nuevo en la 1.1:** el sello cubre `conftest.py` y la configuración de pruebas, cambiar una prueba existente pide tu aprobación y el instalador actualiza proyectos ya instalados. [Changelog](CHANGELOG.md)
+> **Nuevo en la 1.2:** un subagente no puede hacer commit, la CI falla si cambia una prueba existente sin motivo escrito, y un hook que se cae o se queda sin tiempo bloquea. [Changelog](CHANGELOG.md)
 
 ### Qué te da este repositorio
 
@@ -190,7 +190,7 @@ Empieza por [`specs/001-example-feature/spec.md`](specs/001-example-feature/spec
 
 - **No demuestra que el código sea correcto.** Demuestra que hace lo que piden las pruebas. Por eso una persona aprueba el spec y existen las pruebas de mutación.
 - **La aprobación es una línea en un fichero.** Los subagentes no pueden escribirla con sus herramientas de edición, pero no hay una firma detrás. Lee el diff.
-- **El sello tiene límites.** Una prueba nueva que use `global` o `setattr`, o que cambie `os.environ` o `sys.modules`, pide tu aprobación, y `pytest-randomly` baraja el orden para sacar a la luz el estado que quede. Lo que una prueba nueva haga de forma más sutil lo revisa el `adversarial-reviewer`. Un commit termina el sello y la CI no lo comprueba. [Tabla completa](docs/DAEP.md#what-can-still-get-past).
+- **El sello tiene límites.** Una prueba nueva que use `global` o `setattr`, o que cambie `os.environ` o `sys.modules`, pide tu aprobación, y `pytest-randomly` baraja el orden para sacar a la luz el estado que quede. Lo que una prueba nueva haga de forma más sutil lo revisa el `adversarial-reviewer`. Un commit hecho dentro de un script solo lo detecta `gate.py history` en la CI. [Tabla completa](docs/DAEP.md#what-can-still-get-past).
 - **Un hook insiste una vez y después te avisa**, para que un problema que el agente no sabe resolver no acabe en un bucle. Un sello roto vuelve a salir en el gate del revisor y al final del turno. La CI tiene la última palabra en todo menos en el sello, que solo existe en tu máquina.
 - **Cuesta más tokens y tiempo** que pedir el código directamente. Para una errata, no lo uses.
 

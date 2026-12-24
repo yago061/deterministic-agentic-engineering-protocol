@@ -305,13 +305,32 @@ coverage_min = 90       # percent, for each changed file
 | --- | --- | --- |
 | A new test leaves state behind for the others | It needs a person if it uses `global` or `setattr`, or changes `os.environ` or `sys.modules`. `pytest-randomly` runs tests in a random order, which tends to expose the rest | Anything indirect or dynamic. The `adversarial-reviewer` reads the body of new tests |
 | A fake module in `step_defs/` that also defines one real step | The reviewer | Sealed on its own |
-| A commit ends the seal | The agents' instructions, and your review of the commit | Nothing blocks an agent that commits |
+| A commit ends the seal | A subagent may not commit or move `HEAD`; the main agent's commit asks you when something needs accepting; CI checks the history | A commit inside a script, until CI sees it |
 | A script that calls `gate.py seal` out of sight | The hook only reads the command line | Not blocked |
 | Source code that behaves differently under pytest | The reviewer and the diff | Not detected |
 | A dependency that ships a pytest plugin | Your review of `project.dependencies` | Not protected |
-| CI does not check the seal or the reasons | `specs/test-changes.md` is in the diff | Local only |
+| One command that edits a test and then commits | CI history | Nothing is asked locally: the check runs before the edit |
+| A weakened test staged, then restored on disk | CI history | The commit hook reads the disk, not the index |
+| `git symbolic-ref` or `git stash branch` | CI history | Not held |
+| A change to `gate.py` or the workflow in the same pull request | Your review | CI runs the branch's own copy |
+| A run that times out leaves pytest behind | Nothing | Only the gate process is stopped |
+| The seal only exists on your machine | `gate.py history` in CI | An agent can write a plausible reason; nothing signs it |
+| A hook crashes or times out | It blocks and says why. `PreToolUse` hooks also set `onFailure: "block"` (Claude Code 2.1.295+) | A missing `uv` or script on the other hooks |
 | A hook insists once, then lets go | It warns you, and the gate runs again at the end of the turn | By design |
-| `bypassPermissions` or an `allow` rule | Not tested | The question may not appear |
+| `bypassPermissions` or an `allow` rule | Not tried yet in a real session | The question may not appear |
+
+### Checking the history in CI
+
+The seal ends at a commit. This step fails when a test or setting that already existed changed and `specs/test-changes.md` gained no entry for it. It needs `fetch-depth: 0` in the checkout, and runs on pushes and pull requests:
+
+```yaml
+      - name: history
+        run: uv run --no-sync python scripts/gate.py history ${{ github.event.pull_request.base.sha || github.event.before }}
+```
+
+### Updating from 1.0 or 1.1
+
+Run the installer again, the same command as the first time. It replaces the gate, the hooks and this guide, updates its own entries in `.claude/settings.json`, and keeps your other files and hooks. Review with `git diff` and commit. If the CI step is new to you, copy it from above: the installer does not add it.
 
 ## Other stacks
 

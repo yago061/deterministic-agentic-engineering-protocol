@@ -1,20 +1,12 @@
 # Roadmap
 
-Where DAEP goes after 1.1. It is a plan, not a promise, and the order can change with what people break. Today's gaps are listed in [What can still get past](docs/DAEP.md#what-can-still-get-past).
+Where DAEP goes next. It is a plan, not a promise, and the order can change with what people break. Today's gaps are listed in [What can still get past](docs/DAEP.md#what-can-still-get-past).
 
 Each version has to make something harder to fool or cheaper to run, and prove it with a test or a number.
 
-## 1.2 · An approval you can trust
+## 1.2 · An approval you can trust (released)
 
-| Change | Why |
-| --- | --- |
-| Try the approval dialog in every permission mode, `bypassPermissions` and `allow` rules included | It has tests, but it has not been watched in a real session |
-| Ask before an agent runs `git commit`, and refuse it to subagents | A commit ends the seal |
-| CI fails when an existing test changed with no new entry in `specs/test-changes.md` | The seal only exists on your machine |
-| A hook that times out or crashes blocks | A check that fails open is not a check |
-| Document how to update from 1.0 | People should not have to guess |
-
-**Done when:** an agent that edits a test and commits is stopped locally or in CI.
+See the [changelog](CHANGELOG.md). Still to do: watch the approval dialog in every permission mode, and try it all on macOS.
 
 ## 1.3 · Faster
 
