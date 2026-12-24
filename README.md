@@ -12,6 +12,8 @@ AI coding workflows tend to break down as a codebase grows. Agents lose context,
 
 The LLM remains probabilistic. The checks around it are deterministic: the same code gets the same verdict. **A task is done when a person has approved the spec, the tests have failed first, and types, architecture boundaries, tests and coverage pass the gate, not when the agent says so.** What this does not cover is in [Limits](#limits).
 
+> **New in 1.1:** the seal now covers `conftest.py` and test settings, changing an existing test needs your approval, and the installer updates existing projects. [Changelog](CHANGELOG.md)
+
 ### What this repository gives you
 
 A complete reference implementation for **Python and Claude Code**, with a [map of equivalents](#adapting-to-other-stacks-typescript-go-rust--cursorcodex) for TypeScript, Go, Rust, Cursor and Codex:
@@ -40,6 +42,8 @@ You need [uv](https://docs.astral.sh/uv/), git and [Claude Code](https://code.cl
 ```bash
 uv run https://raw.githubusercontent.com/yago061/deterministic-agentic-engineering-protocol/main/install.py
 ```
+
+**To update**, run the same command: it replaces the gate, the hooks and the guide, and keeps your files. See the [changelog](https://github.com/yago061/deterministic-agentic-engineering-protocol/blob/main/CHANGELOG.md).
 
 It only adds. A file of yours is never overwritten: if one clashes, it is kept and listed so you can merge it. The type errors you already have are recorded as known debt and do not block you.
 

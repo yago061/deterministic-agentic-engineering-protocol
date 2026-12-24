@@ -212,6 +212,8 @@ Tiene que ser un repositorio git con `pyproject.toml`.
 uv run https://raw.githubusercontent.com/yago061/deterministic-agentic-engineering-protocol/main/install.py
 ```
 
+**Para actualizar**, ejecuta la misma orden: sustituye el gate, los hooks y la guía, y conserva tus ficheros. Cambios en [CHANGELOG.md](https://github.com/yago061/deterministic-agentic-engineering-protocol/blob/main/CHANGELOG.md).
+
 Qué hace el instalador:
 
 1. Copia los agentes, los hooks, los scripts, la plantilla de spec y los esqueletos de documentos que no tengas.

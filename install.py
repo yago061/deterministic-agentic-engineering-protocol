@@ -7,6 +7,7 @@
     uv run install.py --start PACKAGE   # this checkout of the template becomes your project
 
 It only adds: a file that already exists is kept and reported, so you can merge it by hand.
+Run it again to update: the protocol's own code (gate, hooks and guide) is replaced.
 """
 
 import argparse
@@ -39,9 +40,12 @@ DEV_TOOLS = (
     "pytest-randomly",
     "ruff",
 )
+# The protocol's own code: an update replaces it. Everything else is yours once installed.
+UPDATED = ("scripts", ".claude/hooks", "docs/DAEP.md")
 COPIED = (".claude/agents", ".claude/hooks", "scripts", "specs/_template", "docs/DAEP.md")
 ONLY_IN_THE_TEMPLATE = (
     "CLAUDE.md",
+    "CHANGELOG.md",
     "LICENSE",
     "README.md",
     "README.es.md",
@@ -91,13 +95,19 @@ def _write(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
-def _copy(source: Path, target: Path, notes: list[str]) -> None:
-    """Copies a file or a folder. What is already there stays."""
+def _is_installed(project: Path) -> bool:
+    """Is our gate there? Somebody else's `scripts/gate.py` is never replaced."""
+    gate = project / "scripts" / "gate.py"
+    return gate.is_file() and _read(gate).startswith('"""The DAEP gate')
+
+
+def _copy(source: Path, target: Path, notes: list[str], *, replace: bool = False) -> None:
+    """Copies a file or a folder. What is already there stays, unless `replace`."""
     if source.is_dir():
         for child in sorted(source.iterdir()):
             if child.name != "__pycache__":
-                _copy(child, target / child.name, notes)
-    elif not target.exists():
+                _copy(child, target / child.name, notes, replace=replace)
+    elif replace or not target.exists():
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
     elif _read(source) != _read(target):
@@ -169,8 +179,9 @@ def install(source: Path, project: Path) -> list[str]:
     """Adds the protocol from `source` to `project`. Returns what is left to do by hand."""
     notes: list[str] = []
     templates = source / "templates"
+    update = _is_installed(project)
     for name in COPIED:
-        _copy(source / name, project / name, notes)
+        _copy(source / name, project / name, notes, replace=update and name in UPDATED)
     _copy(source / "Makefile", project / "Makefile", notes)
     for name in ("01-vision.md", "02-flows.md", "03-architecture.md"):
         if not (project / "docs" / name).exists():
@@ -221,7 +232,7 @@ def _download() -> Path:
     return next(folder.iterdir())
 
 
-def _dependencies(project: Path) -> None:
+def _dependencies(project: Path, *, update: bool) -> None:
     def uv(*args: str) -> None:
         env = {key: value for key, value in os.environ.items() if key != "VIRTUAL_ENV"}
         subprocess.run(["uv", *args], cwd=project, env=env, check=True)
@@ -230,7 +241,8 @@ def _dependencies(project: Path) -> None:
     declared = tomllib.loads(_read(project / "pyproject.toml")).get("project", {})
     if not any(re.match(r"pydantic\b(?!-)", d) for d in declared.get("dependencies", [])):
         uv("add", "--quiet", "pydantic")
-    uv("run", "--no-sync", "python", "scripts/gate.py", "baseline")
+    if not update:  # an update never records new debt as known
+        uv("run", "--no-sync", "python", "scripts/gate.py", "baseline")
 
 
 def main(argv: list[str]) -> int:
@@ -269,12 +281,16 @@ def main(argv: list[str]) -> int:
     if not options.no_deps and shutil.which("uv") is None:
         sys.exit("uv is not installed: https://docs.astral.sh/uv/")
 
+    update = _is_installed(project)
     notes = install(here if (here / "templates").is_dir() else _download(), project)
     if not options.no_deps:
-        _dependencies(project)
-    print("\nDAEP installed.")
+        _dependencies(project, update=update)
+    print("\nDAEP updated." if update else "\nDAEP installed.")
     for note in notes:
         print(f"  - {note}")
+    if update:
+        print("Next: review with git diff and commit.")
+        return 0
     print(
         "Next:\n"
         "  1. If some tests already fail: uv run python scripts/gate.py baseline --tests\n"

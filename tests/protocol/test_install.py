@@ -138,3 +138,22 @@ def test_a_project_without_commits_is_refused(tmp_path: Path) -> None:
     with pytest.raises(SystemExit, match="commit"):
         install.main([str(tmp_path), "--no-deps"])
     assert not (tmp_path / ".claude").exists()
+
+
+def test_running_it_again_replaces_the_old_gate_and_keeps_your_files(project: Path) -> None:
+    install.install(ROOT, project)
+    gate = project / "scripts" / "gate.py"
+    gate.write_text('"""The DAEP gate: an older one."""\n', encoding="utf-8")
+    agent = project / ".claude" / "agents" / "python-implementer.md"
+    agent.write_text("mine\n", encoding="utf-8")
+    install.install(ROOT, project)
+    assert _read(gate) == _read(ROOT / "scripts" / "gate.py")
+    assert _read(agent) == "mine\n"
+
+
+def test_a_gate_that_is_not_ours_is_kept(project: Path) -> None:
+    (project / "scripts").mkdir()
+    (project / "scripts" / "gate.py").write_text("print('mine')\n", encoding="utf-8")
+    notes = install.install(ROOT, project)
+    assert _read(project / "scripts" / "gate.py") == "print('mine')\n"
+    assert any("gate.py" in note for note in notes)

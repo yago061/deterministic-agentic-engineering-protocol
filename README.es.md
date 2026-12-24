@@ -12,6 +12,8 @@ Programar con agentes de IA suele torcerse cuando el código crece. Los agentes 
 
 El modelo sigue siendo probabilístico. Las comprobaciones que lo rodean son deterministas: el mismo código recibe el mismo veredicto. **Una tarea está terminada cuando una persona ha aprobado el spec, las pruebas han fallado primero, y los tipos, los límites de la arquitectura, las pruebas y la cobertura pasan el gate, no cuando lo dice el agente.** Lo que esto no cubre está en [Límites](#límites).
 
+> **Nuevo en la 1.1:** el sello cubre `conftest.py` y la configuración de pruebas, cambiar una prueba existente pide tu aprobación y el instalador actualiza proyectos ya instalados. [Changelog](CHANGELOG.md)
+
 ### Qué te da este repositorio
 
 Una implementación de referencia completa para **Python y Claude Code**, con una [tabla de equivalencias](#adaptarlo-a-otros-stacks-typescript-go-rust-y-cursorcodex) para TypeScript, Go, Rust, Cursor y Codex:
@@ -40,6 +42,8 @@ Necesitas [uv](https://docs.astral.sh/uv/), git y [Claude Code](https://code.cla
 ```bash
 uv run https://raw.githubusercontent.com/yago061/deterministic-agentic-engineering-protocol/main/install.py
 ```
+
+**Para actualizar**, ejecuta la misma orden: sustituye el gate, los hooks y la guía, y conserva tus ficheros. Cambios en [CHANGELOG.md](https://github.com/yago061/deterministic-agentic-engineering-protocol/blob/main/CHANGELOG.md).
 
 Solo añade. Nunca sobrescribe un fichero tuyo: si alguno choca, lo conserva y te lo lista para que lo fusiones. Los errores de tipos que ya tienes quedan anotados como deuda conocida y no te bloquean.
 

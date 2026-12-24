@@ -216,6 +216,8 @@ It has to be a git repository with a `pyproject.toml`.
 uv run https://raw.githubusercontent.com/yago061/deterministic-agentic-engineering-protocol/main/install.py
 ```
 
+**To update**, run the same command: it replaces the gate, the hooks and the guide, and keeps your files. See the [changelog](https://github.com/yago061/deterministic-agentic-engineering-protocol/blob/main/CHANGELOG.md).
+
 What the installer does:
 
 1. Copies the agents, hooks, scripts, spec template and document skeletons that you do not have.
